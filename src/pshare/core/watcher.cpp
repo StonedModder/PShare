@@ -7,9 +7,38 @@
 #include "pshare/core/text.hpp"
 
 #include <algorithm>
+#include <sys/stat.h>
 
 namespace pshare
 {
+
+namespace
+{
+// A console clip whose video the console has not closed yet (see watcher.hpp).
+// Its bytes past what is written are stale, so reading it now sends a broken
+// file. Without a .meta beside it, size and mtime are all there is to go by.
+bool still_saving(const MediaItem &item, std::int64_t now)
+{
+    if (!item.video())
+        return false;
+    const std::size_t dot = item.path.find_last_of('.');
+    const std::size_t slash = item.path.find_last_of('/');
+    if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
+        return false;
+    struct stat meta
+    {
+    };
+    if (stat((item.path.substr(0, dot) + ".meta").c_str(), &meta) != 0)
+        return false;
+    const auto created = static_cast<std::int64_t>(meta.st_mtime);
+    // Closing moves the mtime about 30 s past the .meta (seen: 29 to 61 s).
+    if (item.mtime >= created + 5)
+        return false;
+    // The slowest save seen ran near 5 MB/s; allow 3 MiB/s, and two minutes.
+    const auto slowest = 60 + static_cast<std::int64_t>(item.size / (3u << 20));
+    return now < created + std::max<std::int64_t>(120, slowest);
+}
+} // namespace
 
 void Watcher::configure(const Config &config)
 {
@@ -102,6 +131,7 @@ void Watcher::mark_seen(const std::string &path)
 std::vector<MediaItem> Watcher::poll(std::int64_t now)
 {
     std::vector<MediaItem> ready;
+    held_.clear();
     if (!options_.screenshots && !options_.videos)
         return ready;
     ScanResult scan = scan_media(paths_, options_);
@@ -141,6 +171,13 @@ std::vector<MediaItem> Watcher::poll(std::int64_t now)
         }
         if (!entry.handed_out && now - entry.stable_since >= settle_seconds_)
         {
+            if (still_saving(item, now))
+            {
+                if (!entry.held)
+                    held_.push_back(item.file);
+                entry.held = true;
+                continue;
+            }
             entry.handed_out = true;
             ready.push_back(std::move(item));
         }

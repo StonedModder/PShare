@@ -275,6 +275,7 @@ std::string handle_command(std::string_view line)
             status.setup_port = 0;
         status.job = g_shared.current_job;
         std::string reply = status.serialize();
+        reply += "stage=" + std::to_string(g_progress.stage.load()) + "\n";
         reply += "sent=" + std::to_string(g_progress.sent.load()) + "\n";
         reply += "total=" + std::to_string(g_progress.total.load()) + "\n";
         return reply;
@@ -1215,6 +1216,8 @@ int run()
             next_poll = now + std::clamp(config.poll_seconds, 1, 300);
             for (MediaItem &item : watcher.poll(now))
                 queue.push_back(std::move(item));
+            for (const std::string &file : watcher.held())
+                g_log.write("waiting for the console to finish saving %s", file.c_str());
             const std::string ip = local_ip_address();
             {
                 std::lock_guard<std::mutex> lock(g_shared.mutex);

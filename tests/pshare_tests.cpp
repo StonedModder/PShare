@@ -177,6 +177,7 @@ TEST(default_config_loads)
     CHECK_EQ(config.default_destination, "discord");
     CHECK_EQ(config.find("discord")->fallback, "catbox");
     CHECK_EQ(config.find("discord")->max_mb, 10);
+    CHECK(!config.convert_webm);
     // Discord has no webhook yet: the first configured one (catbox) is used.
     const Destination *chosen = config.destination_for("PPSA01234");
     CHECK(chosen != nullptr && chosen->id == "catbox");
@@ -192,6 +193,7 @@ TEST(config_store_round_trip)
     config.find("custom")->headers = {"Authorization: Bearer s", "X-Two: 2"};
     config.title_destinations["PPSA01234"] = "telegram";
     config.retries = 5;
+    config.convert_webm = true;
     store_config(config, &document);
     IniDocument again;
     again.parse(document.write());
@@ -201,7 +203,24 @@ TEST(config_store_round_trip)
     CHECK_EQ(loaded.find("custom")->headers.size(), 2u);
     CHECK_EQ(loaded.title_destinations["PPSA01234"], "telegram");
     CHECK_EQ(loaded.retries, 5);
+    CHECK(loaded.convert_webm);
     CHECK(document.write().find("Channel settings > Integrations") != std::string::npos);
+}
+
+TEST(conversion_setting_migrates_to_general)
+{
+    IniDocument document;
+    CHECK(document.parse("[destination.telegram]\ntype=telegram\nconvert_webm=true\n"));
+    Config config;
+    load_config(document, &config, nullptr);
+    CHECK(config.convert_webm);
+    store_config(config, &document);
+    CHECK(document.get_bool("general", "convert_webm", false));
+    CHECK(!document.get("destination.telegram", "convert_webm", nullptr));
+    document.set_bool("destination.telegram", "convert_webm", true);
+    document.set_bool("general", "convert_webm", false);
+    load_config(document, &config, nullptr);
+    CHECK(!config.convert_webm);
 }
 
 TEST(per_title_rules)
@@ -369,6 +388,72 @@ TEST(watcher_waits_for_files_to_settle)
     again.load(start + 10);
     CHECK(again.seen(fresh));
     CHECK_EQ(again.since(), start);
+}
+
+static void set_mtime(const std::string &path, std::int64_t when)
+{
+    struct timespec times[2];
+    times[0].tv_sec = times[1].tv_sec = static_cast<time_t>(when);
+    times[0].tv_nsec = times[1].tv_nsec = 0;
+    utimensat(0, path.c_str(), times, 0);
+}
+
+TEST(watcher_waits_for_the_console_to_close_a_clip)
+{
+    Paths paths;
+    paths.data_root = scratch() + "/saving/data";
+    paths.photo_root = scratch() + "/saving/photo";
+    paths.video_root = scratch() + "/saving/video";
+    const std::string folder = paths.video_root + "/NPXS40087/PPSA01234/1eb";
+    ensure_directory(paths.photo_root);
+    ensure_directory(folder);
+    const std::int64_t start = static_cast<std::int64_t>(std::time(nullptr)) + 10;
+    Config config;
+    config.settle_seconds = 2;
+    Watcher watcher(paths);
+    watcher.configure(config);
+    watcher.load(start);
+    CHECK(watcher.poll(start).empty());
+
+    // Saved clip: full size at once, .meta a second later, the video's mtime
+    // moves only when the console closes it.
+    const std::string clip = folder + "/20260101_000001_00000001.mp4";
+    write_file(clip, std::string(4096, 'v'));
+    write_file(folder + "/20260101_000001_00000001.meta", "{}");
+    set_mtime(clip, start + 1);
+    set_mtime(folder + "/20260101_000001_00000001.meta", start + 2);
+    // Stopped by hand: the video was done before its .meta.
+    const std::string recording = folder + "/20260101_000002_00000002.mp4";
+    write_file(recording, std::string(4096, 'r'));
+    write_file(folder + "/20260101_000002_00000002.meta", "{}");
+    set_mtime(recording, start + 2);
+    set_mtime(folder + "/20260101_000002_00000002.meta", start + 2);
+    // No .meta: not a console clip, settling is all there is.
+    const std::string plain = folder + "/20260101_000003_00000003.mp4";
+    write_file(plain, std::string(4096, 'p'));
+    set_mtime(plain, start + 2);
+
+    CHECK(watcher.poll(start + 2).empty()); // noticed
+    std::vector<MediaItem> ready = watcher.poll(start + 5);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, plain);
+    CHECK_EQ(watcher.held().size(), 2u); // reported once...
+    CHECK(watcher.poll(start + 30).empty());
+    CHECK(watcher.held().empty()); // ...not on every poll
+
+    set_mtime(clip, start + 31); // closed
+    CHECK(watcher.poll(start + 32).empty());
+    ready = watcher.poll(start + 34);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, clip);
+
+    CHECK(watcher.poll(start + 100).empty()); // its .meta is two minutes old at +122
+    ready = watcher.poll(start + 122);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, recording);
 }
 
 TEST(watcher_seen_list_text)
@@ -582,6 +667,7 @@ TEST(setup_form_changes_the_config)
     std::map<std::string, std::string> form = {
         {"g.auto_upload", "false"},
         {"g.retries", "7"},
+        {"g.convert_webm", "true"},
         {"g.default_destination", "catbox"},
         {"d.discord.url", " https://discord.com/api/webhooks/2/x "},
         {"d.discord.max_mb", "25"},
@@ -594,6 +680,7 @@ TEST(setup_form_changes_the_config)
     CHECK(changed >= 7);
     CHECK(!config.auto_upload);
     CHECK_EQ(config.retries, 7);
+    CHECK(config.convert_webm);
     CHECK_EQ(config.default_destination, "catbox");
     CHECK_EQ(config.find("discord")->url, "https://discord.com/api/webhooks/2/x");
     CHECK_EQ(config.find("discord")->max_mb, 25);
@@ -607,6 +694,7 @@ TEST(setup_form_changes_the_config)
     CHECK_EQ(errors.size(), 3u);
     const std::string page = setup_page(config, "Saved", false);
     CHECK(page.find("name=\"d.discord.url\"") != std::string::npos);
+    CHECK(page.find("g.convert_webm") != std::string::npos);
     // Saved secrets never go back to the browser; an empty field keeps them.
     CHECK(page.find("webhooks/2/x") == std::string::npos);
     CHECK(page.find("123:abc") == std::string::npos);
@@ -638,11 +726,13 @@ TEST(daemon_status_round_trip)
     CHECK_EQ(back.setup_port, 9078);
     status.job = 7;
     status.ip = "192.168.1.5";
-    const DaemonStatus again = DaemonStatus::parse(status.serialize() + "sent=10\ntotal=20\n");
+    const DaemonStatus again =
+        DaemonStatus::parse(status.serialize() + "sent=10\ntotal=20\nstage=5\n");
     CHECK_EQ(again.job, 7);
     CHECK_EQ(again.ip, "192.168.1.5");
     CHECK_EQ(again.sent, 10u);
     CHECK_EQ(again.total, 20u);
+    CHECK_EQ(again.stage, 5);
 }
 
 // ---- sending without the internet ---------------------------------------------

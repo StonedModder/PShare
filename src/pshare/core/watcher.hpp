@@ -7,6 +7,13 @@
 // held still for `settle_seconds`: the console writes a clip over several
 // seconds, and an upload must not start on half a file.
 //
+// That is not enough for a saved clip: the console creates the video at its
+// final size, writes <name>.meta a second later and then fills the video for
+// about 30 more seconds (a minute for a 300 MB clip) without changing its
+// size or modification time. Only closing it moves the mtime past the
+// .meta's, so a clip waits for that (or for a deadline: a recording stopped
+// by hand never moves past its .meta).
+//
 // The seen list is kept on disk so a restart does not send everything again.
 // Its first line records when watching began ("#since <unix time>"): captures
 // older than that are the back catalogue and are only sent with
@@ -71,6 +78,12 @@ class Watcher
     {
         return last_errno_;
     }
+    // Clips the last poll started waiting on: settled, but the console is
+    // still saving them. Each is listed once.
+    const std::vector<std::string> &held() const
+    {
+        return held_;
+    }
 
     // For tests: the seen-list text and its parse.
     std::string serialize() const;
@@ -83,6 +96,7 @@ class Watcher
         std::int64_t mtime = 0;
         std::int64_t stable_since = 0;
         bool handed_out = false;
+        bool held = false; // reported as still being saved
     };
 
     Paths paths_;
@@ -92,6 +106,7 @@ class Watcher
     std::int64_t since_ = 0;
     std::set<std::string> seen_; // ordered: see history.hpp
     std::map<std::string, Pending> pending_;
+    std::vector<std::string> held_;
     bool dirty_ = false;
     int last_errno_ = 0;
 };
