@@ -390,6 +390,72 @@ TEST(watcher_waits_for_files_to_settle)
     CHECK_EQ(again.since(), start);
 }
 
+static void set_mtime(const std::string &path, std::int64_t when)
+{
+    struct timespec times[2];
+    times[0].tv_sec = times[1].tv_sec = static_cast<time_t>(when);
+    times[0].tv_nsec = times[1].tv_nsec = 0;
+    utimensat(0, path.c_str(), times, 0);
+}
+
+TEST(watcher_waits_for_the_console_to_close_a_clip)
+{
+    Paths paths;
+    paths.data_root = scratch() + "/saving/data";
+    paths.photo_root = scratch() + "/saving/photo";
+    paths.video_root = scratch() + "/saving/video";
+    const std::string folder = paths.video_root + "/NPXS40087/PPSA01234/1eb";
+    ensure_directory(paths.photo_root);
+    ensure_directory(folder);
+    const std::int64_t start = static_cast<std::int64_t>(std::time(nullptr)) + 10;
+    Config config;
+    config.settle_seconds = 2;
+    Watcher watcher(paths);
+    watcher.configure(config);
+    watcher.load(start);
+    CHECK(watcher.poll(start).empty());
+
+    // Saved clip: full size at once, .meta a second later, the video's mtime
+    // moves only when the console closes it.
+    const std::string clip = folder + "/20260101_000001_00000001.mp4";
+    write_file(clip, std::string(4096, 'v'));
+    write_file(folder + "/20260101_000001_00000001.meta", "{}");
+    set_mtime(clip, start + 1);
+    set_mtime(folder + "/20260101_000001_00000001.meta", start + 2);
+    // Stopped by hand: the video was done before its .meta.
+    const std::string recording = folder + "/20260101_000002_00000002.mp4";
+    write_file(recording, std::string(4096, 'r'));
+    write_file(folder + "/20260101_000002_00000002.meta", "{}");
+    set_mtime(recording, start + 2);
+    set_mtime(folder + "/20260101_000002_00000002.meta", start + 2);
+    // No .meta: not a console clip, settling is all there is.
+    const std::string plain = folder + "/20260101_000003_00000003.mp4";
+    write_file(plain, std::string(4096, 'p'));
+    set_mtime(plain, start + 2);
+
+    CHECK(watcher.poll(start + 2).empty()); // noticed
+    std::vector<MediaItem> ready = watcher.poll(start + 5);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, plain);
+    CHECK_EQ(watcher.held().size(), 2u); // reported once...
+    CHECK(watcher.poll(start + 30).empty());
+    CHECK(watcher.held().empty()); // ...not on every poll
+
+    set_mtime(clip, start + 31); // closed
+    CHECK(watcher.poll(start + 32).empty());
+    ready = watcher.poll(start + 34);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, clip);
+
+    CHECK(watcher.poll(start + 100).empty()); // its .meta is two minutes old at +122
+    ready = watcher.poll(start + 122);
+    CHECK_EQ(ready.size(), 1u);
+    if (!ready.empty())
+        CHECK_EQ(ready[0].path, recording);
+}
+
 TEST(watcher_seen_list_text)
 {
     Paths paths;

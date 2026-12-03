@@ -79,7 +79,8 @@ the file itself with libcurl and writes the history line.
 
 Automatic uploads follow the same path inside pshared: the watcher
 (`src/pshare/core/watcher.cpp`) notices a new file, waits until its size has
-stopped changing for `settle_seconds`, picks the destination (the game's
+stopped changing for `settle_seconds` (and, for a video with a `.meta`
+beside it, until the console has finished saving it), picks the destination (the game's
 entry in `[title_destinations]`, otherwise `default_destination`), applies
 `max_mb` and `fallback`, and also sends to everything in `also_send`.
 
