@@ -60,7 +60,7 @@ App::App(Model &model, Thumbs &thumbs, const ui::Fonts &fonts, Art art, VideoPla
                    gfx::Color ink)
     { draw_icon(canvas.list, static_cast<Icon>(entry.tag), box, ink); };
     std::vector<ui::NavEntry> entries(kPages);
-    const char *labels[kPages] = {"Captures", "Auto upload", "Destinations", "History", "Settings"};
+    const char *labels[kPages] = {"捕获", "自动上传", "目标", "历史", "设置"};
     const Icon icons[kPages] = {Icon::captures, Icon::auto_upload, Icon::destinations,
                                 Icon::history, Icon::settings};
     for (int i = 0; i < kPages; ++i)
@@ -127,11 +127,11 @@ void App::open_menu(ui::Feedback &feedback)
 {
     std::vector<ui::MenuItem> items;
     ui::MenuItem rescan;
-    rescan.label = "Look for new captures";
+    rescan.label = "查找新捕获";
     rescan.tag = menu_rescan;
     items.push_back(rescan);
     ui::MenuItem cancel;
-    cancel.label = "Cancel uploads";
+    cancel.label = "取消上传";
     cancel.tag = menu_cancel;
     cancel.disabled = !upload_.active && upload_.queued == 0;
     items.push_back(cancel);
@@ -139,7 +139,7 @@ void App::open_menu(ui::Feedback &feedback)
     separator.separator = true;
     items.push_back(separator);
     ui::MenuItem quit;
-    quit.label = "Close PShare";
+    quit.label = "关闭 PShare";
     quit.tag = menu_quit;
     items.push_back(quit);
     menu_.set_items(std::move(items));
@@ -156,7 +156,7 @@ void App::handle_event(const ModelEvent &event, ui::Feedback &feedback)
         break;
     case EventKind::daemon_started:
         toasts_.push(ui::StatusKind::success, event.title,
-                     "New captures are sent even after you close PShare");
+                     "关闭 PShare 后，新捕获仍会自动发送");
         break;
     case EventKind::daemon_failed:
         toasts_.push(ui::StatusKind::danger, event.title, event.detail);
@@ -166,7 +166,7 @@ void App::handle_event(const ModelEvent &event, ui::Feedback &feedback)
         break;
     case EventKind::config_failed:
         toasts_.push(ui::StatusKind::danger, event.title,
-                     "PShare has no write access to /data/pshare");
+                     "PShare 无法写入 /data/pshare");
         break;
     case EventKind::deleted:
         toasts_.push(event.ok ? ui::StatusKind::success : ui::StatusKind::danger, event.title,
@@ -239,7 +239,7 @@ void App::update(const InputFrame &input, float dt, ui::Feedback &feedback)
             if (tag == menu_rescan)
             {
                 model_.rescan();
-                toasts_.push(ui::StatusKind::info, "Looking for new captures");
+                toasts_.push(ui::StatusKind::info, "正在查找新捕获");
             }
             else if (tag == menu_cancel)
             {
@@ -317,16 +317,16 @@ void App::draw_top_bar(ui::Canvas &canvas) const
 
     // Right: the uploader's state and the time.
     const DaemonStatus &daemon = model_.daemon();
-    std::string state = "Uploader off";
+    std::string state = "上传器已关闭";
     gfx::Color dot = rgb(palette::mist, 0.8f);
     if (model_.daemon_starting())
     {
-        state = "Uploader starting";
+        state = "上传器启动中";
         dot = rgb(palette::sun);
     }
     else if (daemon.reachable)
     {
-        state = daemon.state == "paused" ? "Uploader paused" : "Uploader on";
+        state = daemon.state == "paused" ? "上传器已暂停" : "上传器已开启";
         dot = daemon.state == "paused" ? rgb(palette::sun) : rgb(palette::aqua);
     }
     const std::string time = clock_text(context_.now);
@@ -367,14 +367,14 @@ void App::draw_upload_bar(ui::Canvas &canvas) const
     draw_plane(list, bar.x + 42.0f, bar.y + 39.0f + lift, 15.0f, -0.45f, rgb(palette::sun),
                rgb(palette::coral));
     const UploadJob &job = upload_.job;
-    std::string line = std::string(job.video ? "Sending clip" : "Sending screenshot") + " to " +
+    std::string line = std::string(job.video ? "正在发送视频片段" : "正在发送截图") + " to " +
                        job.destination_name;
     if (upload_.stage == 2)
-        line = "Hosting the big file first";
+        line = "正在先托管大文件";
     else if (upload_.stage == 3)
-        line = "Posting the link to " + job.destination_name;
+        line = "正在发送链接到 " + job.destination_name;
     else if (upload_.stage == 4)
-        line = "Trying again";
+        line = "正在重试";
     ui::text(list, fonts_.semibold, fonts_.semibold.font->fit(line, 22.0f, 380.0f), bar.x + 76.0f,
              bar.y + 32.0f, 22.0f, rgb(palette::cream));
     char amount[64];
@@ -385,7 +385,7 @@ void App::draw_upload_bar(ui::Canvas &canvas) const
     std::snprintf(amount, sizeof(amount), "%d%%", percent);
     std::string detail = job.game + " · " + human_size(job.size);
     if (upload_.queued > 0)
-        detail += " · " + std::to_string(upload_.queued) + " waiting";
+        detail += " · " + std::to_string(upload_.queued) + " 个待处理";
     ui::text(list, fonts_.mono, amount, bar.x + bar.w - 24.0f, bar.y + 32.0f, 22.0f,
              rgb(palette::aqua), gfx::Align::right);
     ui::text(list, fonts_.regular, fonts_.regular.font->fit(detail, 18.0f, 380.0f), bar.x + 76.0f,
@@ -403,12 +403,12 @@ void App::draw_hints(ui::Canvas &canvas) const
     const Page &page = *pages_[static_cast<std::size_t>(current_)];
     if (link_panel_.is_open())
     {
-        hints[count++] = {ui::Button::circle, "Close"};
+        hints[count++] = {ui::Button::circle, "关闭"};
     }
     else if (menu_.is_open())
     {
-        hints[count++] = {ui::Button::cross, "Select"};
-        hints[count++] = {ui::Button::circle, "Close"};
+        hints[count++] = {ui::Button::cross, "选择"};
+        hints[count++] = {ui::Button::circle, "关闭"};
     }
     else if (content_focus_)
     {
@@ -416,7 +416,7 @@ void App::draw_hints(ui::Canvas &canvas) const
     }
     else
     {
-        hints[count++] = {ui::Button::cross, "Open"};
+        hints[count++] = {ui::Button::cross, "打开"};
     }
     ui::HintLayout layout;
     layout.size = 34.0f;
@@ -428,8 +428,8 @@ void App::draw_hints(ui::Canvas &canvas) const
     ui::draw_hints(canvas.list, fonts_, glyphs, hints, count, kSafe, false, layout);
     if (!page.modal() && !link_panel_.is_open() && !menu_.is_open())
     {
-        const ui::Hint right[] = {{ui::Button::l1, "Sections", ui::Button::r1},
-                                  {ui::Button::options, "Menu"}};
+        const ui::Hint right[] = {{ui::Button::l1, "栏目", ui::Button::r1},
+                                  {ui::Button::options, "菜单"}};
         ui::draw_hints(canvas.list, fonts_, glyphs, right, 2, gfx::kVirtualWidth - kSafe, true,
                        layout);
     }
@@ -465,7 +465,7 @@ void App::draw_intro(ui::Canvas &canvas) const
     const float y = 760.0f + (1.0f - name) * 24.0f;
     ui::text(list, fonts_.display, "P", x, y, 84.0f, rgb(palette::cream));
     ui::text(list, fonts_.display, "Share", x + p, y, 84.0f, rgb(palette::coral));
-    ui::text(list, fonts_.semibold, "Your captures, sent the moment you take them", 960.0f,
+    ui::text(list, fonts_.semibold, "截图与录屏，保存后立即发送", 960.0f,
              y + 62.0f, 26.0f, rgb(palette::mist), gfx::Align::center);
     list.pop_opacity();
     list.pop_opacity();
@@ -491,8 +491,8 @@ void App::draw_scene(gfx::DrawList &list)
     {
         const gfx::Rect note{kContent.x, kContent.y + kContent.h + 6.0f, kContent.w, 0.0f};
         ui::text(list, fonts_.regular,
-                 "No file access in the app (" + model_.environment().elevation_note +
-                     "). The background uploader still works.",
+                 "应用内无法访问文件（" + model_.environment().elevation_note +
+                     "）。后台上传器仍可工作。",
                  note.x, note.y + 22.0f, 19.0f, rgb(palette::sun, 0.9f));
     }
     draw_hints(canvas);
