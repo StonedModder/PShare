@@ -142,3 +142,12 @@ No proprietary runtime module, encryption key, or game file is included.
 
 The icon, backgrounds, splash and in-app art are drawn by `tools/make-art.py`
 and belong to the project (GPL-3.0-or-later).
+
+
+## Noto Sans CJK
+
+The zh-CN branch downloads Noto Sans CJK SC Regular and Medium at build time
+from notofonts/noto-cjk and bakes only the glyphs needed by the Simplified
+Chinese UI. Noto Sans CJK is licensed under the SIL Open Font License 1.1.
+The license is copied into the packaged assets as
+`assets/fonts/NotoSansCJK-LICENSE.txt`.
