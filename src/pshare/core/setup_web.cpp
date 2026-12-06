@@ -361,7 +361,7 @@ std::string view_page(const ViewInfo &info)
                 "plays in the PS5's Media Gallery, it is fine there.</p>";
     else if (item.video)
         media = "<video id=\"media\" playsinline preload=\"auto\" src=\"" + html_escape(source) +
-                "\"></video><button class=\"big\" id=\"big\" aria-label=\"Play\">&#9654;</button>";
+                "\"></video><button class=\"big\" id=\"big\" aria-label=\"播放\">&#9654;</button>";
     else
         media = "<img id=\"media\" alt=\"\" src=\"" + html_escape(source) + "\">";
     // JSON for the script; "</" is broken up so no string can end the <script>.
