@@ -49,7 +49,7 @@ class SettingsPage final : public Page
 
     const char *title() const override
     {
-        return "Settings";
+        return "设置";
     }
 
     void layout(const gfx::Rect &area) override
@@ -74,8 +74,8 @@ class SettingsPage final : public Page
         int n = 0;
         if (capacity >= 2)
         {
-            out[n++] = {ui::Button::cross, "Change"};
-            out[n++] = {ui::Button::circle, "Back"};
+            out[n++] = {ui::Button::cross, "更改"};
+            out[n++] = {ui::Button::circle, "返回"};
         }
         return n;
     }
@@ -152,10 +152,10 @@ class SettingsPage final : public Page
         paint.panel({x, area_.y, width, 360.0f});
         draw_icon(scene.list, Icon::settings, {x + 30.0f, area_.y + 30.0f, 44.0f, 44.0f},
                   rgb(palette::sun));
-        paint.heading("By hand", x + 92.0f, area_.y + 66.0f, 30.0f, rgb(palette::cream));
+        paint.heading("手动", x + 92.0f, area_.y + 66.0f, 30.0f, rgb(palette::cream));
         ui::paragraph(scene.list, scene.fonts.regular,
-                      "Everything here lives in /data/pshare/config.ini. Per-game destinations "
-                      "go in [title_destinations]: PPSA01234 = telegram.",
+                      "这里的设置都保存在 /data/pshare/config.ini。每个游戏的独立目标"
+                      "写在 [title_destinations] 中，例如：PPSA01234 = telegram。",
                       x + 30.0f, area_.y + 122.0f, 20.0f, width - 60.0f, 29.0f, rgb(palette::mist),
                       8);
     }
@@ -165,23 +165,23 @@ class SettingsPage final : public Page
     {
         const Config &config = context.model.config();
         form_.clear();
-        form_.add_header("What gets sent");
-        form_.add_toggle(row_auto, "Send new captures automatically", config.auto_upload)
-            .description = "While the background uploader runs (Auto upload)";
-        form_.add_toggle(row_screenshots, "Screenshots", config.upload_screenshots);
-        form_.add_toggle(row_clips, "Video clips", config.upload_videos);
-        form_.add_toggle(row_existing, "Also send older captures", config.upload_existing)
-            .description = "Captures from before the uploader first ran. Careful: that can be "
-                           "a lot";
-        form_.add_toggle(row_notify, "Console notifications", config.notify).description =
-            "A notification for every upload the background uploader makes";
-        form_.add_header("How");
-        form_.add_stepper(row_retries, "Tries per upload", config.retries, 1, 10);
-        form_.add_stepper(row_poll, "Look for new captures every", config.poll_seconds, 1, 60)
+        form_.add_header("发送内容");
+        form_.add_toggle(row_auto, "自动发送新捕获", config.auto_upload)
+            .description = "后台上传器运行时（自动上传）";
+        form_.add_toggle(row_screenshots, "截图", config.upload_screenshots);
+        form_.add_toggle(row_clips, "视频片段", config.upload_videos);
+        form_.add_toggle(row_existing, "同时发送旧捕获", config.upload_existing)
+            .description = "上传器首次运行前已有的捕获。注意：数量可能"
+                           "非常多";
+        form_.add_toggle(row_notify, "主机通知", config.notify).description =
+            "后台上传器每次上传时显示通知";
+        form_.add_header("方式");
+        form_.add_stepper(row_retries, "每次上传尝试次数", config.retries, 1, 10);
+        form_.add_stepper(row_poll, "检查新捕获的间隔", config.poll_seconds, 1, 60)
             .stepper.set_suffix(" s");
-        form_.add_stepper(row_settle, "Wait for a clip to finish", config.settle_seconds, 1, 30)
+        form_.add_stepper(row_settle, "等待视频写入完成", config.settle_seconds, 1, 30)
             .stepper.set_suffix(" s");
-        form_.add_toggle(row_logs, "Keep a detailed log", config.keep_logs).description =
+        form_.add_toggle(row_logs, "保留详细日志", config.keep_logs).description =
             "/data/pshare/pshared.log";
         // Controls, so nobody has to guess. The clip player uses VLC for PS5's
         // buttons where the two apps overlap.
@@ -194,38 +194,38 @@ class SettingsPage final : public Page
             for (const auto &[action, button] : rows)
                 form_.add_action(row++, action).text = button;
         };
-        controls("Controls: clip player (as in VLC for PS5)",
-                 {{"Play / pause", "Cross"},
-                  {"Back / forward 10 s", "Left / Right"},
-                  {"Back / forward 30 s", "L2 / R2"},
-                  {"Previous / next clip", "L1 / R1"},
-                  {"Send", "Square"},
-                  {"Send to...", "Triangle"},
-                  {"Close", "Circle"},
-                  {"Show the controls", "Any button"}});
-        controls("Controls: captures", {{"Details: play, send, browser", "Cross"},
-                                        {"Send", "Square"},
-                                        {"Send to...", "Triangle"},
-                                        {"All / screenshots / clips", "L2 / R2"},
-                                        {"Game and order (newest / oldest first)", "Touchpad"},
-                                        {"Sections", "L1 / R1"},
-                                        {"Menu", "Options"}});
-        controls("Controls: browser page (phone or PC)",
-                 {{"A controller on the PC", "Same as here"},
-                  {"Play / pause", "Space"},
-                  {"Back / forward 10 s", "Left / Right"},
-                  {"Back / forward 30 s", "[  ]"},
-                  {"Send, send to...", "S, T"},
-                  {"Newer / older capture", ", ."},
-                  {"Back to the captures", "Esc"}});
-        form_.add_header("About");
-        form_.add_value(row_version, "PShare", std::string("Version ") + kVersion);
-        form_.add_value(row_address, "Console address",
-                        context.model.local_ip().empty() ? "Not connected"
+        controls("控制：视频播放器（与 VLC for PS5 类似）",
+                 {{"播放 / 暂停", "叉键"},
+                  {"后退 / 前进 10 秒", "左 / 右"},
+                  {"后退 / 前进 30 秒", "L2 / R2"},
+                  {"上一段 / 下一段视频", "L1 / R1"},
+                  {"发送", "方块键"},
+                  {"发送到…", "三角键"},
+                  {"关闭", "圆圈键"},
+                  {"显示控制说明", "任意按键"}});
+        controls("控制：捕获", {{"详情：播放、发送、浏览器", "叉键"},
+                                        {"发送", "方块键"},
+                                        {"发送到…", "三角键"},
+                                        {"全部 / 截图 / 视频", "L2 / R2"},
+                                        {"游戏与排序（最新 / 最早优先）", "触摸板"},
+                                        {"栏目", "L1 / R1"},
+                                        {"菜单", "Options 键"}});
+        controls("控制：浏览器页面（手机或电脑）",
+                 {{"电脑手柄", "与这里相同"},
+                  {"播放 / 暂停", "空格"},
+                  {"后退 / 前进 10 秒", "左 / 右"},
+                  {"后退 / 前进 30 秒", "[  ]"},
+                  {"发送、发送到…", "S, T"},
+                  {"较新 / 较旧捕获", ", ."},
+                  {"返回捕获列表", "Esc"}});
+        form_.add_header("关于");
+        form_.add_value(row_version, "PShare", std::string("版本 ") + kVersion);
+        form_.add_value(row_address, "主机地址",
+                        context.model.local_ip().empty() ? "未连接"
                                                          : context.model.local_ip());
-        form_.add_value(row_access, "File access",
-                        context.model.environment().elevated ? "Granted" : "Refused");
-        form_.add_value(row_config, "Settings file", context.model.environment().paths.config());
+        form_.add_value(row_access, "文件访问",
+                        context.model.environment().elevated ? "已授权" : "被拒绝");
+        form_.add_value(row_config, "设置文件", context.model.environment().paths.config());
     }
 
     gfx::Rect area_;
