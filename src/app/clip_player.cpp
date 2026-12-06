@@ -168,7 +168,7 @@ void ClipPlayer::draw(ui::Canvas &canvas) const
     list.push_opacity(alpha);
     list.rounded_rect({0.0f, 0.0f, gfx::kVirtualWidth, gfx::kVirtualHeight}, 0.0f,
                       rgb(0x05040f, 0.97f));
-    const std::string error = player_ != nullptr ? player_->error() : "No player in this build";
+    const std::string error = player_ != nullptr ? player_->error() : "此版本没有播放器";
     if (player_ != nullptr && player_->texture() != 0 && error.empty())
     {
         // Fit the picture into the stage.
@@ -229,7 +229,7 @@ void ClipPlayer::draw(ui::Canvas &canvas) const
         if (player_ != nullptr && !player_->description().empty())
             info += "   ·   " + player_->description();
         if (player_ != nullptr && !player_->has_audio() && !player_->loading())
-            info += "   ·   no sound";
+            info += "   ·   无声音";
         ui::text(list, canvas.fonts.regular, info, 96.0f, 130.0f, 22.0f, rgb(palette::mist));
 
         const double position = player_ != nullptr ? player_->position() : 0.0;
@@ -255,13 +255,13 @@ void ClipPlayer::draw(ui::Canvas &canvas) const
         ui::ProgressBar bar = bar_;
         bar.set_bounds({300.0f, y - 7.0f, 1400.0f, 14.0f});
         bar.draw(canvas);
-        const ui::Hint hints[] = {{ui::Button::cross, paused ? "Play" : "Pause"},
+        const ui::Hint hints[] = {{ui::Button::cross, paused ? "播放" : "暂停"},
                                   {ui::Button::dpad, "10 s"},
                                   {ui::Button::l2, "30 s", ui::Button::r2},
-                                  {ui::Button::l1, "Clips", ui::Button::r1},
-                                  {ui::Button::square, "Send"},
-                                  {ui::Button::triangle, "Send to..."},
-                                  {ui::Button::circle, "Back"}};
+                                  {ui::Button::l1, "视频", ui::Button::r1},
+                                  {ui::Button::square, "发送"},
+                                  {ui::Button::triangle, "发送到…"},
+                                  {ui::Button::circle, "返回"}};
         ui::HintLayout layout;
         layout.size = 32.0f;
         layout.text_size = 21.0f;
