@@ -47,15 +47,15 @@ class AutoPage final : public Page
             tile->style.show_delta = false;
             tile->style.value_size = 52.0f;
         }
-        sent_.label = "Sent";
-        failed_.label = "Failed";
-        waiting_.label = "Waiting";
+        sent_.label = "已发送";
+        failed_.label = "失败";
+        waiting_.label = "等待中";
         failed_.style.up_is_good = false;
     }
 
     const char *title() const override
     {
-        return "Auto upload";
+        return "自动上传";
     }
 
     void layout(const gfx::Rect &area) override
@@ -88,8 +88,8 @@ class AutoPage final : public Page
         int n = 0;
         if (capacity >= 2)
         {
-            out[n++] = {ui::Button::cross, "Select"};
-            out[n++] = {ui::Button::circle, "Back"};
+            out[n++] = {ui::Button::cross, "选择"};
+            out[n++] = {ui::Button::circle, "返回"};
         }
         return n;
     }
@@ -201,26 +201,26 @@ class AutoPage final : public Page
                   {cx - 44.0f, cy - 44.0f, 88.0f, 88.0f}, tone);
 
         const float x = hero_.x + 290.0f;
-        std::string state = "Off";
+        std::string state = "关闭";
         if (context.model.daemon_starting())
-            state = "Starting...";
+            state = "启动中…";
         else if (paused)
-            state = "Paused";
+            state = "已暂停";
         else if (running)
-            state = daemon.state == "uploading" ? "Sending" : "Watching";
+            state = daemon.state == "uploading" ? "发送中" : "监控中";
         paint.heading(state, x, hero_.y + 110.0f, 54.0f, rgb(palette::cream));
         std::string line;
         if (running && daemon.started > 0)
-            line = "For " + friendly_duration(context.now - daemon.started) + ", version " +
+            line = "适用于 " + friendly_duration(context.now - daemon.started) + "，版本 " +
                    daemon.version;
         else if (!running)
-            line = "New captures are not sent by themselves";
+            line = "新的捕获不会自动发送";
         ui::text(list, scene.fonts.regular, line, x, hero_.y + 152.0f, 22.0f, rgb(palette::mist));
         const char *explain =
-            running ? "It keeps going after you close PShare, until the console restarts, "
-                      "and sends each new screenshot and clip as soon as it is saved."
-                    : "Turn it on and every new screenshot and clip is sent as soon as it is "
-                      "saved, even after you close PShare.";
+            running ? "关闭 PShare 后它仍会继续运行，直到主机重启，"
+                      "并在每张截图和每段视频保存后立即发送。"
+                    : "开启后，每张新截图和每段新视频都会在"
+                      "保存后立即发送，即使你关闭了 PShare。";
         ui::paragraph(list, scene.fonts.regular, explain, x, hero_.y + 200.0f, 21.0f,
                       hero_.x + hero_.w - 36.0f - x, 30.0f, rgb(palette::cream, 0.86f), 4);
 
@@ -234,7 +234,7 @@ class AutoPage final : public Page
         {
             draw_icon(list, Icon::cross, {hero_.x, y - 22.0f, 26.0f, 26.0f}, rgb(0xff8a95));
             ui::text(list, scene.fonts.regular,
-                     scene.fonts.regular.font->fit("Last problem: " + daemon.last_error, 21.0f,
+                     scene.fonts.regular.font->fit("最近的问题：" + daemon.last_error, 21.0f,
                                                    hero_.w - 40.0f),
                      hero_.x + 38.0f, y, 21.0f, rgb(0xff8a95));
             y += 40.0f;
@@ -264,10 +264,10 @@ class AutoPage final : public Page
         gallery_ = false;
         shown_ready_ = context.model.daemon().setup_port > 0;
         context.link_panel.open(
-            "Set up from your phone", shown_ready_ ? phone_url(context) : std::string(),
-            "Scan the code, or type the address on a phone or computer on the same network. "
-            "Paste webhooks and tokens there instead of typing them with the controller. "
-            "The page closes by itself after 30 minutes.",
+            "用手机设置", shown_ready_ ? phone_url(context) : std::string(),
+            "扫描二维码，或在同一网络的手机或电脑上输入该地址。"
+            "可以直接粘贴 Webhook 和令牌，不必用手柄输入。"
+            "页面会在 30 分钟后自动关闭。",
             feedback);
     }
 
@@ -278,9 +278,9 @@ class AutoPage final : public Page
         gallery_ = true;
         shown_ready_ = context.model.daemon().setup_port > 0;
         context.link_panel.open(
-            "Captures on your phone", shown_ready_ ? gallery_url(context) : std::string(),
-            "Scan the code with a phone on the same network: every screenshot and clip, "
-            "ready to watch or save. The page closes by itself after 30 minutes.",
+            "在手机上查看捕获", shown_ready_ ? gallery_url(context) : std::string(),
+            "用同一网络的手机扫描：所有截图和视频都能"
+            "直接观看或保存。页面会在 30 分钟后自动关闭。",
             feedback);
     }
 
@@ -292,25 +292,25 @@ class AutoPage final : public Page
     void rebuild(Context &context)
     {
         form_.clear();
-        form_.add_header("Background uploader");
-        form_.add_action(row_power, "Turn on").chevron = false;
-        form_.add_action(row_pause, "Pause");
-        form_.add_toggle(row_auto, "Send automatically", context.model.config().auto_upload)
-            .description = "Off: pshared still notices new captures but leaves them for you";
-        form_.add_toggle(row_with_app, "Turn on when PShare opens",
+        form_.add_header("后台上传器");
+        form_.add_action(row_power, "开启").chevron = false;
+        form_.add_action(row_pause, "暂停");
+        form_.add_toggle(row_auto, "自动发送", context.model.config().auto_upload)
+            .description = "关闭后：pshared 仍会发现新捕获，但不会自动发送";
+        form_.add_toggle(row_with_app, "PShare 启动时自动开启",
                          context.model.app_flag(kStartDaemonFlag, true));
         form_
-            .add_toggle(row_through, "Send uploads through it",
+            .add_toggle(row_through, "通过它发送上传内容",
                         context.model.app_flag(kBackgroundSendsFlag, true))
-            .description = "What you send keeps going after PShare closes";
-        form_.add_header("Phone and PC");
-        ui::FormRow &phone = form_.add_action(row_phone, "Set up from your phone");
+            .description = "关闭 PShare 后仍继续发送";
+        form_.add_header("手机与电脑");
+        ui::FormRow &phone = form_.add_action(row_phone, "用手机设置");
         phone.chevron = true;
-        phone.description = "Shows a QR code: paste webhooks and tokens from your phone";
-        ui::FormRow &gallery = form_.add_action(row_gallery, "Captures on your phone");
+        phone.description = "显示二维码：可用手机粘贴 Webhook 和令牌";
+        ui::FormRow &gallery = form_.add_action(row_gallery, "在手机上查看捕获");
         gallery.chevron = true;
-        gallery.description = "Browse, watch and download every capture from a phone or PC";
-        form_.add_header("About");
+        gallery.description = "用手机或电脑浏览、观看并下载全部捕获";
+        form_.add_header("关于");
         form_.add_value(row_version, "pshared",
                         std::string("port ") + std::to_string(kControlPort));
         refresh_rows(context);
@@ -321,19 +321,19 @@ class AutoPage final : public Page
         const DaemonStatus &daemon = context.model.daemon();
         if (ui::FormRow *power = form_.row(row_power))
         {
-            power->label = daemon.reachable ? "Turn off" : "Turn on";
-            power->text = context.model.daemon_starting() ? "Starting..." : "";
+            power->label = daemon.reachable ? "关闭" : "开启";
+            power->text = context.model.daemon_starting() ? "启动中…" : "";
             power->danger = daemon.reachable;
         }
         if (ui::FormRow *pause = form_.row(row_pause))
         {
-            pause->label = daemon.state == "paused" ? "Resume" : "Pause";
+            pause->label = daemon.state == "paused" ? "继续" : "暂停";
             pause->disabled = !daemon.reachable;
         }
         if (ui::FormRow *version = form_.row(row_version))
             version->text = daemon.reachable
-                                ? daemon.version + " on port " + std::to_string(kControlPort)
-                                : "Not running";
+                                ? daemon.version + "，端口 " + std::to_string(kControlPort)
+                                : "未运行";
     }
 
     gfx::Rect area_;

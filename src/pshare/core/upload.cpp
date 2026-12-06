@@ -111,7 +111,7 @@ bool plan_request(const Destination &destination, const MediaItem &item, const C
     case DestinationType::discord:
     {
         if (!destination.configured())
-            return fail("Discord webhook URL is not set");
+            return fail("尚未设置 Discord Webhook 地址");
         // wait=true makes Discord answer with the message, attachments included.
         out.url = destination.url + (destination.url.find('?') == std::string::npos ? "?" : "&") +
                   "wait=true";
@@ -128,7 +128,7 @@ bool plan_request(const Destination &destination, const MediaItem &item, const C
     case DestinationType::telegram:
     {
         if (!destination.configured())
-            return fail("Telegram bot token or chat_id is not set");
+            return fail("尚未设置 Telegram Bot 令牌或 chat_id");
         const std::string base = "https://api.telegram.org/bot" + destination.token + "/";
         out.parts.push_back(text_part("chat_id", destination.chat_id));
         if (!link.empty())
@@ -159,7 +159,7 @@ bool plan_request(const Destination &destination, const MediaItem &item, const C
     case DestinationType::litterbox:
     {
         if (!link.empty())
-            return fail("catbox cannot post a link");
+            return fail("catbox 无法发送链接");
         const bool litter = destination.type == DestinationType::litterbox;
         out.url = litter ? kLitterboxApi : kCatboxApi;
         out.parts.push_back(text_part("reqtype", "fileupload"));
@@ -174,7 +174,7 @@ bool plan_request(const Destination &destination, const MediaItem &item, const C
     case DestinationType::http:
     {
         if (!destination.configured())
-            return fail("Custom endpoint URL is not set");
+            return fail("尚未设置自定义端点地址");
         out.url = destination.url;
         for (const std::string &header : destination.headers)
             if (header.find(':') != std::string::npos)
@@ -190,9 +190,9 @@ bool plan_request(const Destination &destination, const MediaItem &item, const C
     }
     case DestinationType::folder:
     case DestinationType::smb:
-        return fail("Drives and shares are copied, not sent over HTTP");
+        return fail("磁盘和共享目录使用复制方式，不通过 HTTP 发送");
     default:
-        return fail("Unknown destination type");
+        return fail("未知目标类型");
     }
     *request = std::move(out);
     return true;
@@ -219,7 +219,7 @@ ResponseVerdict read_response(DestinationType type, long status, const std::stri
         if (!json_find_string(body, "message", &verdict.error))
             verdict.error = "Discord answered " + std::to_string(status);
         if (status == 413)
-            verdict.error = "File too large for this Discord server";
+            verdict.error = "文件超过此 Discord 服务器允许的大小";
         return verdict;
     case DestinationType::telegram:
     {
@@ -293,7 +293,7 @@ Attempt send_with_retries(const Config &config, const Destination &destination,
         {
             if (progress->cancel.load())
             {
-                result.error = "Cancelled";
+                result.error = "已取消";
                 return result;
             }
             progress->sent = 0;
@@ -302,14 +302,14 @@ Attempt send_with_retries(const Config &config, const Destination &destination,
         const HttpResult http = transport(request, progress, user);
         if (progress != nullptr && progress->cancel.load())
         {
-            result.error = "Cancelled";
+            result.error = "已取消";
             return result;
         }
         ResponseVerdict verdict;
         if (!http.transport_ok)
         {
             verdict.retry = true;
-            verdict.error = http.error.empty() ? "Network error" : http.error;
+            verdict.error = http.error.empty() ? "网络错误" : http.error;
         }
         else
         {
@@ -344,9 +344,9 @@ UploadOutcome upload_capture_with(const Config &config, const Destination &desti
     {
         UploadOutcome blank;
         blank.destination = destination.id;
-        blank.error = "The background uploader can't read this capture right now (the console "
-                      "hands it back as zeros), so it was not sent. Open PShare and send it "
-                      "again";
+        blank.error = "后台上传器暂时无法读取此捕获（主机"
+                      "读取时返回全零数据），因此未发送。请打开 PShare 并"
+                      "重新发送";
         return blank;
     }
     // A drive or a PC share: a file copy, no HTTP at all.
@@ -366,15 +366,15 @@ UploadOutcome upload_capture_with(const Config &config, const Destination &desti
             destination.fallback.empty() ? nullptr : config.find(destination.fallback);
         if (fallback == nullptr || fallback == &destination || !fallback->configured())
         {
-            outcome.error = "Too large for " + destination.display_name() + " (" +
-                            human_size(item.size) + ", limit " + human_size(limit) + ")";
+            outcome.error = "文件过大，超过 " + destination.display_name() + " (" +
+                            human_size(item.size) + "，限制为 " + human_size(limit) + ")";
             return outcome;
         }
         const std::uint64_t fallback_limit = fallback->size_limit();
         if (fallback_limit != 0 && item.size > fallback_limit)
         {
             outcome.error =
-                "Too large for " + destination.display_name() + " and " + fallback->display_name();
+                "文件过大，超过 " + destination.display_name() + " and " + fallback->display_name();
             return outcome;
         }
         if (progress != nullptr)

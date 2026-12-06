@@ -71,22 +71,22 @@ const char *elevation_text(elevation::Status status)
     switch (status)
     {
     case elevation::Status::ok:
-        return "granted";
+        return "已授权";
     case elevation::Status::unavailable:
-        return "no Lapy service and no ELF loader on port 9021";
+        return "没有可用的 Lapy 服务，且 9021 端口没有 ELF Loader";
     case elevation::Status::target_mismatch:
-        return "the Lapy helper was built for another title ID";
+        return "Lapy helper 是为其他标题 ID 构建的";
     case elevation::Status::unsupported_version:
     case elevation::Status::unsupported_capability:
-        return "this Lapy does not support the request";
+        return "当前 Lapy 不支持此请求";
     case elevation::Status::timeout:
-        return "Lapy did not answer in time";
+        return "Lapy 响应超时";
     case elevation::Status::prepare_failed:
     case elevation::Status::apply_failed:
     case elevation::Status::rollback_failed:
-        return "Lapy could not apply it on this firmware";
+        return "Lapy 无法在当前固件上应用此操作";
     default:
-        return "Lapy refused the request";
+        return "Lapy 拒绝了请求";
     }
 }
 
@@ -156,8 +156,8 @@ int main()
     gfx::Font regular, semibold, display_face, mono, pixel, hand;
     ui::Fonts fonts;
     if (!renderer.init() ||
-        !load_font(renderer, assets + "/fonts/inter-regular.huifont", &regular, &fonts.regular) ||
-        !load_font(renderer, assets + "/fonts/inter-semibold.huifont", &semibold,
+        !load_font(renderer, assets + "/fonts/notosanssc-regular.huifont", &regular, &fonts.regular) ||
+        !load_font(renderer, assets + "/fonts/notosanssc-semibold.huifont", &semibold,
                    &fonts.semibold) ||
         !load_font(renderer, assets + "/fonts/montserrat-medium.huifont", &display_face,
                    &fonts.display) ||

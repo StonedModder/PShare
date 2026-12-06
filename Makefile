@@ -66,7 +66,7 @@ RUNTIME_INPUTS := tools/rebuild-libc.sh tools/build-host-tools.sh tools/ninja-bu
 	$(wildcard tooling/native/*.cpp tooling/native/*.hpp) \
 	$(wildcard tooling/native/runtime/*.txt)
 
-.PHONY: all app build daemon init doctor test test-unit test-elevation test-integration libc deps \
+.PHONY: all app build daemon init doctor test test-unit test-elevation test-integration libc deps zh-fonts \
 	opengl pacbrew pacbrew-list preview art assets-check format format-check lint check \
 	deploy undeploy clean distclean help
 
@@ -110,14 +110,18 @@ daemon:
 	@printf '%s\n' '==> [daemon] Building pshared.elf for the payload loader'
 	@bash tools/build-daemon.sh "$(DAEMON_ELF)"
 
-app: $(RUNTIME) opengl daemon
+zh-fonts:
+	@printf '%s\n' '==> [fonts] Building Simplified Chinese UI fonts'
+	@bash tools/bake-fonts-zh.sh
+
+app: zh-fonts $(RUNTIME) opengl daemon
 	@printf '%s\n' '==> [app] Compiling, linking, signing, and assembling the PShare folder'
 	@bash tools/build.sh Folder
 	@cp -f "$(DAEMON_ELF)" dist/pshared.elf
 	@printf 'Standalone daemon: %s\n' "$(CURDIR)/dist/pshared.elf"
 
 # The interface rendered on this PC (Mesa, no console): PNGs in build/preview.
-preview:
+preview: zh-fonts
 	@printf '%s\n' '==> [preview] Rendering the PShare screens on the PC'
 	@bash tools/host-preview.sh build/preview
 

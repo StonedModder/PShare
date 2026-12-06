@@ -53,7 +53,7 @@ enum class Zone : std::uint8_t
 std::string masked(const std::string &value)
 {
     if (value.empty())
-        return "Not set";
+        return "未设置";
     if (value.size() <= 4)
         return "****";
     return "****" + value.substr(value.size() - 4);
@@ -62,7 +62,7 @@ std::string masked(const std::string &value)
 std::string shortened(const std::string &value)
 {
     if (value.empty())
-        return "Not set";
+        return "未设置";
     std::string text = value;
     for (const char *prefix : {"https://", "http://"})
         if (starts_with(text, prefix))
@@ -98,7 +98,7 @@ class DestinationsPage final : public Page
 
     const char *title() const override
     {
-        return "Destinations";
+        return "目标";
     }
 
     void layout(const gfx::Rect &area) override
@@ -139,14 +139,14 @@ class DestinationsPage final : public Page
             return 0;
         if (prompt_.is_open())
         {
-            out[n++] = {ui::Button::cross, "Type"};
-            out[n++] = {ui::Button::circle, "Cancel"};
+            out[n++] = {ui::Button::cross, "类型"};
+            out[n++] = {ui::Button::circle, "取消"};
             return n;
         }
-        out[n++] = {ui::Button::cross, zone_ == Zone::list ? "Edit" : "Change"};
-        out[n++] = {ui::Button::circle, "Back"};
+        out[n++] = {ui::Button::cross, zone_ == Zone::list ? "编辑" : "更改"};
+        out[n++] = {ui::Button::circle, "返回"};
         if (zone_ == Zone::list)
-            out[n++] = {ui::Button::square, "Use by default"};
+            out[n++] = {ui::Button::square, "设为默认"};
         return n;
     }
 
@@ -221,8 +221,8 @@ class DestinationsPage final : public Page
         const std::string text =
             zone_ == Zone::form && !help.empty()
                 ? help
-                : "Typing a long webhook with the controller? Auto upload > Set up from your "
-                  "phone lets you paste it instead.";
+                : "Webhook 太长不想用手柄输入？打开“自动上传”>“用手机设置”，"
+                  "就能直接粘贴。";
         ui::paragraph(scene.list, scene.fonts.regular, text, bounds.x + 8.0f,
                       bounds.y + bounds.h + 36.0f, 20.0f, bounds.w - 16.0f, 28.0f,
                       rgb(palette::mist), 2);
@@ -256,13 +256,13 @@ class DestinationsPage final : public Page
             item.subtitle = type_label(d.type);
             item.swatch = destination_color(d.type);
             if (!d.enabled)
-                item.value = "Off";
+                item.value = "关闭";
             else if (!d.configured())
-                item.value = "Set up";
+                item.value = "设置";
             else
-                item.value = "Ready";
+                item.value = "就绪";
             if (d.id == config.default_destination)
-                item.badge = "DEFAULT";
+                item.badge = "默认";
             items.push_back(std::move(item));
         }
         const int focus = list_.focus();
@@ -282,11 +282,11 @@ class DestinationsPage final : public Page
             return;
         const Config &config = context.model.config();
         form_.add_header(std::string(type_label(d->type)));
-        form_.add_toggle(row_enabled, "Enabled", d->enabled);
-        ui::FormRow &by_default = form_.add_action(row_default, "Use by default");
-        by_default.text = d->id == config.default_destination ? "Yes" : "";
-        by_default.description = "Captures go here unless a game has its own destination";
-        ui::FormRow &name = form_.add_action(row_name, "Name");
+        form_.add_toggle(row_enabled, "已启用", d->enabled);
+        ui::FormRow &by_default = form_.add_action(row_default, "设为默认");
+        by_default.text = d->id == config.default_destination ? "是" : "";
+        by_default.description = "除非为某个游戏单独指定，否则捕获默认发送到这里";
+        ui::FormRow &name = form_.add_action(row_name, "名称");
         name.text = d->display_name();
         name.chevron = true;
         const auto field = [&](int id, const char *label, std::string text, const char *help)
@@ -299,23 +299,23 @@ class DestinationsPage final : public Page
         switch (d->type)
         {
         case DestinationType::discord:
-            field(row_url, "Webhook URL", shortened(d->url),
-                  "Channel settings > Integrations > Webhooks > Copy Webhook URL");
-            field(row_username, "Post as", d->username.empty() ? "Webhook's name" : d->username,
-                  "The name the posts appear under");
-            field(row_message, "Message", d->message.empty() ? "Default" : d->message,
-                  "{type} {game} {date} {time} {size} {link} become the capture's details");
+            field(row_url, "Webhook 地址", shortened(d->url),
+                  "频道设置 > 集成 > Webhooks > 复制 Webhook 地址");
+            field(row_username, "发送者名称", d->username.empty() ? "Webhook 名称" : d->username,
+                  "消息显示的发送者名称");
+            field(row_message, "消息", d->message.empty() ? "默认" : d->message,
+                  "{type} {game} {date} {time} {size} {link} 会替换为捕获详情");
             break;
         case DestinationType::telegram:
-            field(row_token, "Bot token", masked(d->token), "From @BotFather: /newbot");
-            field(row_chat, "Chat ID", d->chat_id.empty() ? "Not set" : d->chat_id,
-                  "The chat, group or channel the bot posts in (the bot must be a member)");
-            field(row_message, "Caption", d->message.empty() ? "Default" : d->message,
-                  "{type} {game} {date} {time} {size} {link} become the capture's details");
+            field(row_token, "Bot 令牌", masked(d->token), "来自 @BotFather：/newbot");
+            field(row_chat, "聊天 ID", d->chat_id.empty() ? "未设置" : d->chat_id,
+                  "Bot 要发送到的聊天、群组或频道（Bot 必须已加入）");
+            field(row_message, "说明文字", d->message.empty() ? "默认" : d->message,
+                  "{type} {game} {date} {time} {size} {link} 会替换为捕获详情");
             break;
         case DestinationType::catbox:
-            field(row_token, "User hash", d->token.empty() ? "Anonymous" : masked(d->token),
-                  "Optional: uploads then appear in your catbox.moe account");
+            field(row_token, "用户 Hash", d->token.empty() ? "匿名" : masked(d->token),
+                  "可选：设置后上传内容会出现在你的 catbox.moe 账户中");
             break;
         case DestinationType::litterbox:
             break;
@@ -325,25 +325,25 @@ class DestinationsPage final : public Page
             for (int i = 0; i < 2; ++i)
                 if (iequals(d->path, kFolderPaths[i]) || (i == 0 && d->path.empty()))
                     where = i;
-            std::vector<std::string> places = {"USB drive", "Console storage"};
+            std::vector<std::string> places = {"USB 设备", "主机存储"};
             if (where == 2)
                 places.push_back(shortened(d->path));
-            form_.add_choice(row_path, "Copy to", std::move(places), where).description =
-                "Files land in PShare/<game>/ on the first USB drive, or in /data/pshare/Saved";
+            form_.add_choice(row_path, "复制到", std::move(places), where).description =
+                "文件会保存到首个 USB 设备的 PShare/<game>/，或 /data/pshare/Saved";
             break;
         }
         case DestinationType::smb:
-            field(row_url, "Share", shortened(d->url),
+            field(row_url, "共享目录", shortened(d->url),
                   "smb://<PC address>/<shared folder>/<optional subfolder>");
-            field(row_username, "User name", d->username.empty() ? "Guest" : d->username,
-                  "Your Windows (or Samba) account; leave empty for a guest share");
-            field(row_password, "Password", masked(d->token), "That account's password");
+            field(row_username, "用户名", d->username.empty() ? "访客" : d->username,
+                  "Windows（或 Samba）账户；访客共享可留空");
+            field(row_password, "密码", masked(d->token), "该账户的密码");
             break;
         case DestinationType::http:
         case DestinationType::count:
-            field(row_url, "Upload URL", shortened(d->url),
-                  "Gets a multipart/form-data POST with the capture");
-            field(row_field, "File field", d->field, "The form field that carries the file");
+            field(row_url, "上传地址", shortened(d->url),
+                  "接收包含捕获文件的 multipart/form-data POST");
+            field(row_field, "文件字段", d->field, "承载文件的表单字段");
             break;
         }
         if (d->type == DestinationType::litterbox)
@@ -352,7 +352,7 @@ class DestinationsPage final : public Page
             for (int i = 0; i < 4; ++i)
                 if (d->litterbox_time == kKeep[i])
                     keep = i;
-            form_.add_choice(row_keep, "Keep files for", {"1 hour", "12 hours", "1 day", "3 days"},
+            form_.add_choice(row_keep, "文件保留", {"1 小时", "12 小时", "1 天", "3 天"},
                              keep);
         }
         if (d->type == DestinationType::discord || d->type == DestinationType::telegram)
@@ -361,14 +361,14 @@ class DestinationsPage final : public Page
             int limit = 0;
             for (std::size_t i = 0; i < std::size(kLimits); ++i)
             {
-                limits.push_back(kLimits[i] == 0 ? "Service limit"
+                limits.push_back(kLimits[i] == 0 ? "服务限制"
                                                  : std::to_string(kLimits[i]) + " MB");
                 if (kLimits[i] == d->max_mb)
                     limit = static_cast<int>(i);
             }
-            form_.add_choice(row_limit, "Size limit", std::move(limits), limit).description =
-                "Bigger files go to the fallback, and the link is posted instead";
-            std::vector<std::string> fallbacks = {"None"};
+            form_.add_choice(row_limit, "大小限制", std::move(limits), limit).description =
+                "更大的文件会发到备用目标，并改为发送链接";
+            std::vector<std::string> fallbacks = {"无"};
             fallback_ids_ = {""};
             int chosen = 0;
             for (const Destination &other : config.destinations)
@@ -382,14 +382,14 @@ class DestinationsPage final : public Page
                 fallbacks.push_back(other.display_name());
                 fallback_ids_.push_back(other.id);
             }
-            form_.add_choice(row_fallback, "Big files go to", std::move(fallbacks), chosen);
+            form_.add_choice(row_fallback, "大文件发送到", std::move(fallbacks), chosen);
         }
-        form_.add_toggle(row_also, "Also gets every new capture", also_sends(config, d->id))
+        form_.add_toggle(row_also, "同时接收每个新捕获", also_sends(config, d->id))
             .description = d->local()
-                               ? "Auto upload copies each new capture here too, besides the default"
-                               : "Auto upload sends each new capture here too, besides the default";
-        ui::FormRow &test = form_.add_action(row_test, "Send a test");
-        test.description = "Sends your newest screenshot here now";
+                               ? "自动上传会在默认目标之外，再复制一份到这里"
+                               : "自动上传会在默认目标之外，再发送一份到这里";
+        ui::FormRow &test = form_.add_action(row_test, "发送测试");
+        test.description = "立即把最新截图发送到这里";
         test.disabled = !d->configured();
         if (focused_index == form_index_owner_)
             form_.focus_row(focus_id, true);
@@ -406,7 +406,7 @@ class DestinationsPage final : public Page
             d->enabled = true;
         context.model.save_config();
         feedback.play(hui::audio::Cue::launch);
-        context.toasts.push(ui::StatusKind::success, d->display_name() + " is the default", {},
+        context.toasts.push(ui::StatusKind::success, d->display_name() + " 是默认目标", {},
                             2.5f);
         rebuild_list(context);
         rebuild_form(context);
@@ -491,11 +491,11 @@ class DestinationsPage final : public Page
         switch (id)
         {
         case row_name:
-            title = "Name";
+            title = "名称";
             value = d.name;
             break;
         case row_url:
-            title = d.type == DestinationType::discord ? "Webhook URL"
+            title = d.type == DestinationType::discord ? "Webhook 地址"
                     : d.type == DestinationType::smb   ? "Share (smb://PC/folder)"
                                                        : "URL";
             value = d.url;
@@ -503,29 +503,29 @@ class DestinationsPage final : public Page
                 value = "smb://";
             break;
         case row_password:
-            title = "Password";
+            title = "密码";
             value = d.token;
             secret = true;
             break;
         case row_token:
-            title = d.type == DestinationType::telegram ? "Bot token" : "Token";
+            title = d.type == DestinationType::telegram ? "Bot 令牌" : "Token";
             value = d.token;
             secret = d.type == DestinationType::telegram;
             break;
         case row_chat:
-            title = "Chat ID";
+            title = "聊天 ID";
             value = d.chat_id;
             break;
         case row_username:
-            title = d.type == DestinationType::smb ? "User name" : "Post as";
+            title = d.type == DestinationType::smb ? "用户名" : "发送者名称";
             value = d.username;
             break;
         case row_message:
-            title = "Message";
+            title = "消息";
             value = d.message;
             break;
         case row_field:
-            title = "File field";
+            title = "文件字段";
             value = d.field;
             break;
         default:
@@ -581,15 +581,15 @@ class DestinationsPage final : public Page
         if (newest == captures.end())
         {
             feedback.play(hui::audio::Cue::error);
-            context.toasts.push(ui::StatusKind::warning, "No screenshot to send",
-                                "Take one with the Create button first");
+            context.toasts.push(ui::StatusKind::warning, "没有可发送的截图",
+                                "请先按 Create 键截一张图");
             return;
         }
         std::string why;
         if (context.model.upload(newest->item.path, d.id, &why))
         {
             feedback.play(hui::audio::Cue::launch);
-            context.toasts.push(ui::StatusKind::info, "Sending a test to " + d.display_name(),
+            context.toasts.push(ui::StatusKind::info, "正在发送测试到 " + d.display_name(),
                                 newest->game, 2.5f);
         }
         else

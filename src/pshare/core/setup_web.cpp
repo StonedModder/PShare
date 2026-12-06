@@ -110,7 +110,7 @@ std::string page(std::string_view title, std::string_view body)
     out += "</title><style>";
     out += kStyle;
     out += "</style></head><body><main>"
-           "<h1>P<b>Share</b></h1><p class=\"sub\">Made by StonedModder</p>";
+           "<h1>P<b>Share</b></h1><p class=\"sub\">作者：StonedModder</p>";
     out += body;
     out += "</main></body></html>";
     return out;
@@ -129,9 +129,9 @@ std::string nav_html(bool gallery)
 {
     std::string out = "<nav><a href=\"/gallery\"";
     out += gallery ? " class=\"on\"" : "";
-    out += ">Captures</a><a href=\"/\"";
+    out += ">捕获</a><a href=\"/\"";
     out += gallery ? "" : " class=\"on\"";
-    out += ">Settings</a></nav>";
+    out += ">设置</a></nav>";
     return out;
 }
 } // namespace
@@ -152,16 +152,16 @@ std::string gallery_page(const std::vector<GalleryItem> &items, int page_index, 
         body += ">" + html_escape(game.name) + " (" + std::to_string(game.count) + ")</option>";
     }
     body += "</select><select name=\"order\" onchange=\"this.form.submit()\">"
-            "<option value=\"new\">Newest first</option><option value=\"old\"";
+            "<option value=\"new\">最新优先</option><option value=\"old\"";
     body += filter.oldest_first ? " selected" : "";
-    body += ">Oldest first</option></select><noscript><button>Show</button></noscript></form>";
+    body += ">最早优先</option></select><noscript><button>显示</button></noscript></form>";
     std::string keep;
     if (!filter.game.empty())
         keep += "&game=" + url_encode(filter.game);
     if (filter.oldest_first)
         keep += "&order=old";
     if (items.empty())
-        body += "<div class=\"card\"><h2>No captures yet</h2><p><small>Take a screenshot "
+        body += "<div class=\"card\"><h2>还没有捕获</h2><p><small>Take a screenshot "
                 "with the Create button.</small></p></div>";
     body += "<div class=\"grid\">";
     for (const GalleryItem &item : items)
@@ -190,29 +190,29 @@ std::string gallery_page(const std::vector<GalleryItem> &items, int page_index, 
         body += html_escape(item.when + " \xC2\xB7 " + item.size);
         body += "</small><a class=\"dl\" href=\"";
         body += html_escape(source + "&dl=1");
-        body += "\">Download</a></div>";
+        body += "\">下载</a></div>";
     }
     body += "</div>";
     if (pages > 1)
     {
         body += "<div class=\"pages\">";
         body += page_index > 0 ? "<a href=\"/gallery?page=" + std::to_string(page_index - 1) +
-                                     html_escape(keep) + "\">&larr; Back</a>"
+                                     html_escape(keep) + "\">&larr; 返回</a>"
                                : std::string("<span></span>");
         body +=
             "<small>" + std::to_string(page_index + 1) + " / " + std::to_string(pages) + "</small>";
         body += page_index + 1 < pages
                     ? "<a href=\"/gallery?page=" + std::to_string(page_index + 1) +
-                          html_escape(keep) + "\">More &rarr;</a>"
+                          html_escape(keep) + "\">更多 &rarr;</a>"
                     : std::string("<span></span>");
         body += "</div>";
     }
-    return page("PShare captures", body);
+    return page("PShare 捕获", body);
 }
 
 namespace
 {
-constexpr const char *kViewPage = R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8">
+constexpr const char *kViewPage = R"HTML(<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>@TITLE@ - PShare</title><style>
 :root{--bg:#0e0b28;--panel:#211c55;--line:#3a3380;--text:#f4f1ff;--muted:#b3acdf;
@@ -262,13 +262,13 @@ font-weight:650;max-width:92vw;z-index:9}
 </style></head><body>
 <header><a class="back" href="/gallery" title="Back (Circle / Esc)">&#8592;</a>
 <div><h1>@TITLE@</h1><small>@WHEN@ &middot; @SIZE@ &middot; @KIND@</small></div>
-<div class="brand">P<b>Share</b><small>Made by StonedModder</small></div></header>
+<div class="brand">P<b>Share</b><small>作者：StonedModder</small></div></header>
 <div class="stage" id="stage">@MEDIA@</div>
 <div class="bar" id="bar" hidden><span class="time" id="now">0:00</span>
 <div class="track" id="track"><i id="fill"></i></div><span class="time" id="len">0:00</span></div>
 <p class="link" id="last">@LINK@</p>
 <div class="hints" id="hints"></div>
-<div class="sheet" id="sheet"><h2>Send to&hellip;</h2><div id="list"></div></div>
+<div class="sheet" id="sheet"><h2>发送到&hellip;</h2><div id="list"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const CAP=@DATA@;
@@ -286,34 +286,34 @@ function toggleFull(){const s=$('stage');document.fullscreenElement?document.exi
 function jump(s){if(video){video.currentTime=Math.min(Math.max(0,video.currentTime+s),video.duration||1e9)}}
 function left(){video?jump(-10):go(CAP.prev)}function right(){video?jump(10):go(CAP.next)}
 function send(id){const d=CAP.dests.find(x=>x.id===id)||CAP.dests.find(x=>x.def)||CAP.dests[0];
-if(!d){toast('No destination is set up yet. Open Settings first.',1);return}
-toast('Sending to '+esc(d.name)+'&hellip;');
+if(!d){toast('尚未设置目标，请先打开“设置”。',1);return}
+toast('正在发送到 '+esc(d.name)+'&hellip;');
 fetch('/send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
 body:'p='+encodeURIComponent(CAP.path)+'&d='+encodeURIComponent(d.id)}).then(r=>r.json()).then(j=>{
-if(j.error){toast(esc(j.error),1);return}poll(j.id,d.name)}).catch(()=>toast('PShare did not answer',1))}
+if(j.error){toast(esc(j.error),1);return}poll(j.id,d.name)}).catch(()=>toast('PShare 没有响应',1))}
 function poll(id,name){fetch('/result?id='+id).then(r=>r.json()).then(j=>{
 if(j.state==='pending'){setTimeout(()=>poll(id,name),800);return}
-if(j.state==='ok'){toast('Sent to '+esc(j.dest||name)+(j.link?'<br><a href="'+esc(j.link)+'" target="_blank">'+esc(j.link)+'</a>':''));
-if(j.link)$('last').innerHTML='Last upload: <a href="'+esc(j.link)+'" target="_blank">'+esc(j.link)+'</a>'}
-else toast('Upload failed: '+esc(j.error||'unknown'),1)}).catch(()=>setTimeout(()=>poll(id,name),1500))}
+if(j.state==='ok'){toast('已发送到 '+esc(j.dest||name)+(j.link?'<br><a href="'+esc(j.link)+'" target="_blank">'+esc(j.link)+'</a>':''));
+if(j.link)$('last').innerHTML='最近上传：<a href="'+esc(j.link)+'" target="_blank">'+esc(j.link)+'</a>'}
+else toast('上传失败：'+esc(j.error||'unknown'),1)}).catch(()=>setTimeout(()=>poll(id,name),1500))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function openSheet(){if(!CAP.dests.length){toast('No destination is set up yet.',1);return}
+function openSheet(){if(!CAP.dests.length){toast('尚未设置目标。',1);return}
 sheet=true;focus=Math.max(0,CAP.dests.findIndex(d=>d.def));drawSheet();$('sheet').className='sheet on'}
 function closeSheet(){sheet=false;$('sheet').className='sheet'}
 function drawSheet(){$('list').innerHTML=CAP.dests.map((d,i)=>'<div class="it'+(i===focus?' f':'')+
-'" data-i="'+i+'">'+esc(d.name)+(d.def?'<small>default</small>':'')+'</div>').join('');
+'" data-i="'+i+'">'+esc(d.name)+(d.def?'<small>默认</small>':'')+'</div>').join('');
 [...$('list').children].forEach(el=>el.onclick=()=>{focus=+el.dataset.i;pick()})}
 function pick(){const d=CAP.dests[focus];closeSheet();if(d)send(d.id)}
 function moveSheet(n){focus=(focus+n+CAP.dests.length)%CAP.dests.length;drawSheet()}
-const H=video?[['x','&#10005;','Play / pause',playPause],['','&#9664;&#9654;','10 s',null],
-['','L2 R2','30 s',null],['s','&#9633;','Send',()=>send()],['t','&#9651;','Send to&hellip;',openSheet],
-['','L1 R1','Newer / older',null],['o','&#9675;','Back',back]]
-:[['x','&#10005;','Full screen',toggleFull],['','&#9664;&#9654;','Newer / older',null],
-['s','&#9633;','Send',()=>send()],['t','&#9651;','Send to&hellip;',openSheet],['o','&#9675;','Back',back]];
+const H=video?[['x','&#10005;','播放 / 暂停',playPause],['','&#9664;&#9654;','10 s',null],
+['','L2 R2','30 s',null],['s','&#9633;','Send',()=>send()],['t','&#9651;','发送到&hellip;',openSheet],
+['','L1 R1','较新 / 较旧',null],['o','&#9675;','Back',back]]
+:[['x','&#10005;','全屏',toggleFull],['','&#9664;&#9654;','较新 / 较旧',null],
+['s','&#9633;','Send',()=>send()],['t','&#9651;','发送到&hellip;',openSheet],['o','&#9675;','Back',back]];
 $('hints').innerHTML=H.map((h,i)=>'<button data-i="'+i+'"><span class="g '+h[0]+'">'+h[1]+'</span>'+h[2]+'</button>').join('');
 [...$('hints').children].forEach(b=>{const h=H[+b.dataset.i];
 if(h[2]==='10 s')b.onclick=()=>jump(10);else if(h[2]==='30 s')b.onclick=()=>jump(30);
-else if(h[2]==='Newer / older')b.onclick=()=>go(CAP.next||CAP.prev);else b.onclick=h[3]});
+else if(h[2]==='较新 / 较旧')b.onclick=()=>go(CAP.next||CAP.prev);else b.onclick=h[3]});
 if(video){$('bar').hidden=false;const big=$('big');
 video.addEventListener('timeupdate',()=>{$('now').textContent=clock(video.currentTime);
 $('len').textContent=clock(video.duration||0);$('fill').style.width=(100*video.currentTime/(video.duration||1))+'%'});
@@ -356,12 +356,12 @@ std::string view_page(const ViewInfo &info)
     const std::string source = "/file?p=" + url_encode(item.path);
     std::string media;
     if (info.blank)
-        media = "<p class=\"blank\"><b>This capture can't be read right now.</b><br>The console "
+        media = "<p class=\"blank\"><b>当前无法读取此捕获。</b><br>The console "
                 "hands it back as empty (all zeros), so it can't play or download. If it still "
                 "plays in the PS5's Media Gallery, it is fine there.</p>";
     else if (item.video)
         media = "<video id=\"media\" playsinline preload=\"auto\" src=\"" + html_escape(source) +
-                "\"></video><button class=\"big\" id=\"big\" aria-label=\"Play\">&#9654;</button>";
+                "\"></video><button class=\"big\" id=\"big\" aria-label=\"播放\">&#9654;</button>";
     else
         media = "<img id=\"media\" alt=\"\" src=\"" + html_escape(source) + "\">";
     // JSON for the script; "</" is broken up so no string can end the <script>.
@@ -379,7 +379,7 @@ std::string view_page(const ViewInfo &info)
     replace_all(&data, "</", "<\\/");
     std::string link;
     if (!info.link.empty())
-        link = "Last upload: <a href=\"" + html_escape(info.link) + "\" target=\"_blank\">" +
+        link = "最近上传：<a href=\"" + html_escape(info.link) + "\" target=\"_blank\">" +
                html_escape(info.link) + "</a>";
     std::string out = kViewPage;
     replace_all(&out, "@TITLE@", html_escape(item.game));
@@ -490,7 +490,7 @@ void secret_field(std::string *out, std::string_view name, std::string_view labe
                   std::string_view value, std::string_view hint = {})
 {
     text_field(out, name, label, {}, "password",
-               value.empty() ? hint : std::string_view("Saved. Type a new one to replace it."));
+               value.empty() ? hint : std::string_view("已保存。输入新内容即可替换。"));
 }
 
 void yes_no(std::string *out, std::string_view name, std::string_view label, bool value)
@@ -716,14 +716,14 @@ std::string setup_page(const Config &config, std::string_view notice, bool notic
     body += nav_html(false);
     body += "<form method=\"post\" action=\"/save\">";
 
-    body += "<section class=\"card\"><h2>Uploading</h2>";
-    yes_no(&body, "g.auto_upload", "Send new captures automatically", config.auto_upload);
+    body += "<section class=\"card\"><h2>上传</h2>";
+    yes_no(&body, "g.auto_upload", "自动发送新捕获", config.auto_upload);
     body += "<div class=\"row\"><div>";
-    yes_no(&body, "g.upload_screenshots", "Screenshots", config.upload_screenshots);
+    yes_no(&body, "g.upload_screenshots", "截图", config.upload_screenshots);
     body += "</div><div>";
-    yes_no(&body, "g.upload_videos", "Video clips", config.upload_videos);
+    yes_no(&body, "g.upload_videos", "视频片段", config.upload_videos);
     body += "</div></div>";
-    body += "<label>Default destination</label><select name=\"g.default_destination\">";
+    body += "<label>默认目标</label><select name=\"g.default_destination\">";
     for (const Destination &destination : config.destinations)
     {
         body += "<option value=\"";
@@ -737,11 +737,11 @@ std::string setup_page(const Config &config, std::string_view notice, bool notic
     }
     body += "</select>";
     body += "<div class=\"row\"><div>";
-    yes_no(&body, "g.notify", "Console notifications", config.notify);
+    yes_no(&body, "g.notify", "主机通知", config.notify);
     body += "</div><div>";
-    text_field(&body, "g.retries", "Tries per upload", std::to_string(config.retries), "number");
+    text_field(&body, "g.retries", "每次上传尝试次数", std::to_string(config.retries), "number");
     body += "</div></div>";
-    yes_no(&body, "g.upload_existing", "Also send older captures", config.upload_existing);
+    yes_no(&body, "g.upload_existing", "同时发送旧捕获", config.upload_existing);
     body += "</section>";
 
     for (const Destination &d : config.destinations)
@@ -753,67 +753,67 @@ std::string setup_page(const Config &config, std::string_view notice, bool notic
         body += " <span class=\"tag\">";
         body += html_escape(type_label(d.type));
         body += "</span></h2>";
-        yes_no(&body, prefix + "enabled", "Enabled", d.enabled);
-        yes_no(&body, prefix + "also", "Also gets every new capture",
+        yes_no(&body, prefix + "enabled", "已启用", d.enabled);
+        yes_no(&body, prefix + "also", "同时接收每个新捕获",
                std::find(config.also_send.begin(), config.also_send.end(), d.id) !=
                    config.also_send.end());
         text_field(&body, prefix + "name", "Name", d.name);
         switch (d.type)
         {
         case DestinationType::discord:
-            secret_field(&body, prefix + "url", "Webhook URL", d.url,
+            secret_field(&body, prefix + "url", "Webhook 地址", d.url,
                          "https://discord.com/api/webhooks/...");
-            text_field(&body, prefix + "username", "Post as", d.username);
-            text_field(&body, prefix + "message", "Message", d.message);
+            text_field(&body, prefix + "username", "发送者名称", d.username);
+            text_field(&body, prefix + "message", "消息", d.message);
             body += "<div class=\"row\"><div>";
-            text_field(&body, prefix + "max_mb", "Size limit (MB)", std::to_string(d.max_mb),
+            text_field(&body, prefix + "max_mb", "大小限制（MB）", std::to_string(d.max_mb),
                        "number");
             body += "</div><div>";
-            text_field(&body, prefix + "fallback", "Bigger files go to", d.fallback, "text",
+            text_field(&body, prefix + "fallback", "大文件发送到", d.fallback, "text",
                        "catbox");
             body += "</div></div>";
             break;
         case DestinationType::telegram:
-            secret_field(&body, prefix + "token", "Bot token", d.token);
-            text_field(&body, prefix + "chat_id", "Chat ID", d.chat_id);
-            text_field(&body, prefix + "message", "Message", d.message);
+            secret_field(&body, prefix + "token", "Bot 令牌", d.token);
+            text_field(&body, prefix + "chat_id", "聊天 ID", d.chat_id);
+            text_field(&body, prefix + "message", "消息", d.message);
             break;
         case DestinationType::catbox:
-            secret_field(&body, prefix + "token", "User hash (optional)", d.token);
+            secret_field(&body, prefix + "token", "用户 Hash（可选）", d.token);
             break;
         case DestinationType::litterbox:
-            text_field(&body, prefix + "litterbox_time", "Keep for (1h, 12h, 24h, 72h)",
+            text_field(&body, prefix + "litterbox_time", "保留时间（1h、12h、24h、72h）",
                        d.litterbox_time);
             break;
         case DestinationType::folder:
-            text_field(&body, prefix + "path", "Folder (usb: the first USB drive)", d.path, "text",
+            text_field(&body, prefix + "path", "文件夹（usb：首个 USB 设备）", d.path, "text",
                        "usb");
             break;
         case DestinationType::smb:
-            text_field(&body, prefix + "url", "Share (smb://pc/Share/folder)", d.url, "text",
+            text_field(&body, prefix + "url", "共享目录（smb://pc/Share/folder）", d.url, "text",
                        "smb://192.168.1.10/Captures");
-            text_field(&body, prefix + "username", "Account", d.username);
-            secret_field(&body, prefix + "token", "Password", d.token);
+            text_field(&body, prefix + "username", "账户", d.username);
+            secret_field(&body, prefix + "token", "密码", d.token);
             break;
         case DestinationType::http:
         case DestinationType::count:
-            text_field(&body, prefix + "url", "Upload URL", d.url, "url");
-            text_field(&body, prefix + "field", "File field", d.field);
+            text_field(&body, prefix + "url", "上传地址", d.url, "url");
+            text_field(&body, prefix + "field", "文件字段", d.field);
             // Headers often carry a key, so they are not sent back either.
-            body += "<label>Headers (one per line, Name: value)</label><textarea name=\"";
+            body += "<label>请求头（每行一个，名称: 值）</label><textarea name=\"";
             body += html_escape(prefix + "headers");
             body += "\"";
             if (!d.headers.empty())
-                body += " placeholder=\"Saved. Type new ones to replace them.\"";
+                body += " placeholder=\"已保存。输入新内容即可替换。\"";
             body += "></textarea>";
             break;
         }
         body += "</section>";
     }
-    body += "<p><small>Placeholders for messages: {type} {game} {title_id} {date} {time} "
+    body += "<p><small>消息占位符： {type} {game} {title_id} {date} {time} "
             "{file} {size} {link}</small></p>";
-    body += "<button type=\"submit\">Save to the console</button></form>";
-    return page("PShare setup", body);
+    body += "<button type=\"submit\">保存到主机</button></form>";
+    return page("PShare 设置", body);
 }
 
 int apply_setup_form(const std::map<std::string, std::string> &form, Config *config,
@@ -837,7 +837,7 @@ int apply_setup_form(const std::map<std::string, std::string> &form, Config *con
             }
             else if (errors)
             {
-                errors->push_back("Unknown destination: " + found->second);
+                errors->push_back("未知目标：" + found->second);
             }
         }
     }
@@ -886,7 +886,7 @@ int apply_setup_form(const std::map<std::string, std::string> &form, Config *con
                 }
                 else if (errors)
                 {
-                    errors->push_back(d.display_name() + ": no destination called " + fallback);
+                    errors->push_back(d.display_name() + "：没有名为 " + fallback);
                 }
             }
         }
@@ -901,7 +901,7 @@ int apply_setup_form(const std::map<std::string, std::string> &form, Config *con
                 }
                 else if (errors)
                 {
-                    errors->push_back("Litterbox keeps files for 1h, 12h, 24h or 72h");
+                    errors->push_back("Litterbox 仅支持保留 1h、12h、24h 或 72h");
                 }
             }
         }

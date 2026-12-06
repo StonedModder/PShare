@@ -233,11 +233,11 @@ void Model::upload_loop()
         const Destination *destination = config.find(job.destination);
         if (!describe_media(job.path, &item))
         {
-            outcome.error = "The capture is gone";
+            outcome.error = "捕获文件已不存在";
         }
         else if (destination == nullptr)
         {
-            outcome.error = "No destination is set up";
+            outcome.error = "尚未设置目标";
         }
         else if (environment_.demo)
         {
@@ -286,8 +286,8 @@ void Model::upload_loop()
                 const std::string where =
                     used != nullptr ? used->display_name() : job.destination_name;
                 event.title = outcome.ok
-                                  ? (job.video ? "Clip sent to " : "Screenshot sent to ") + where
-                                  : "Upload failed";
+                                  ? (job.video ? "视频已发送到 " : "截图已发送到 ") + where
+                                  : "上传失败";
                 event.detail =
                     outcome.ok ? (outcome.link.empty() ? job.game : outcome.link) : outcome.error;
                 event.link = outcome.link;
@@ -305,7 +305,7 @@ bool Model::ensure_daemon(std::string *why)
     if (!read_text_file(environment_.app_root + "/pshared.elf", &elf, 64u << 20))
     {
         if (why)
-            *why = "pshared.elf is missing from the app folder";
+            *why = "应用文件夹中缺少 pshared.elf";
         return false;
     }
     if (!send_to_loader(elf, why))
@@ -317,7 +317,7 @@ bool Model::ensure_daemon(std::string *why)
             return true;
     }
     if (why)
-        *why = "pshared did not answer after starting";
+        *why = "pshared 启动后没有响应";
     return false;
 }
 
@@ -348,7 +348,7 @@ bool Model::send_through_daemon(const UploadJob &job, UploadOutcome *outcome)
         {
             if (now_seconds() - last_answer > 15)
             {
-                outcome->error = "The background uploader stopped answering";
+                outcome->error = "后台上传器停止响应";
                 return true;
             }
             continue;
@@ -367,7 +367,7 @@ bool Model::send_through_daemon(const UploadJob &job, UploadOutcome *outcome)
         }
         if (answer == "unknown")
         {
-            outcome->error = "The background uploader restarted; try again";
+            outcome->error = "后台上传器已重启，请重试";
             return true;
         }
         const bool ok = starts_with(answer, "ok ");
@@ -379,7 +379,7 @@ bool Model::send_through_daemon(const UploadJob &job, UploadOutcome *outcome)
         (ok ? outcome->link : outcome->error) = detail;
         return true;
     }
-    outcome->error = "Cancelled";
+    outcome->error = "已取消";
     return true;
 }
 
@@ -393,7 +393,7 @@ HttpResult Model::demo_transport(const HttpRequest &request, UploadProgress *pro
         {
             if (progress->cancel.load())
             {
-                result.error = "Cancelled";
+                result.error = "已取消";
                 return result;
             }
             progress->total = total;
@@ -518,9 +518,9 @@ void Model::delete_captures(std::vector<std::string> paths)
                     ModelEvent event;
                     event.kind = EventKind::deleted;
                     event.ok = deleted == total;
-                    event.title = deleted == 1  ? std::string("Deleted 1 capture")
-                                  : deleted > 0 ? "Deleted " + std::to_string(deleted) + " captures"
-                                                : std::string("Nothing was deleted");
+                    event.title = deleted == 1  ? std::string("已删除 1 个捕获")
+                                  : deleted > 0 ? "已删除 " + std::to_string(deleted) + " 个捕获"
+                                                : std::string("没有删除任何内容");
                     event.detail = error;
                     model.events_.push_back(std::move(event));
                     model.rescan();
@@ -654,7 +654,7 @@ void Model::save_config()
                     ModelEvent event;
                     event.kind = ok ? EventKind::config_saved : EventKind::config_failed;
                     event.ok = ok;
-                    event.title = ok ? "Settings saved" : "Could not save the settings";
+                    event.title = ok ? "设置已保存" : "无法保存设置";
                     model.events_.push_back(std::move(event));
                 });
         });
@@ -668,13 +668,13 @@ bool Model::upload(const std::string &path, const std::string &destination_id, s
     if (capture == nullptr)
     {
         if (why)
-            *why = "That capture is gone";
+            *why = "该捕获已不存在";
         return false;
     }
     if (capture->blank)
     {
         if (why)
-            *why = "The console reads this capture back as empty, so it can't be sent";
+            *why = "主机读取该捕获时返回空数据，因此无法发送";
         return false;
     }
     const Destination *destination = destination_id.empty()
@@ -683,8 +683,8 @@ bool Model::upload(const std::string &path, const std::string &destination_id, s
     if (destination == nullptr || !destination->configured())
     {
         if (why)
-            *why = destination == nullptr ? "Set up a destination first"
-                                          : destination->display_name() + " is not set up yet";
+            *why = destination == nullptr ? "请先设置目标"
+                                          : destination->display_name() + " 尚未设置";
         return false;
     }
     UploadJob job;
@@ -703,7 +703,7 @@ bool Model::upload(const std::string &path, const std::string &destination_id, s
                     [&](const UploadJob &queued) { return queued.path == path; }))
     {
         if (why)
-            *why = "Already on its way";
+            *why = "已经在发送中";
         return false;
     }
     upload_jobs_.push_back(std::move(job));
@@ -777,7 +777,7 @@ void Model::start_daemon()
                 }
                 else if (!read)
                 {
-                    error = "pshared.elf is missing from the app folder";
+                    error = "应用文件夹中缺少 pshared.elf";
                 }
                 else if (send_to_loader(elf, &error))
                 {
@@ -789,7 +789,7 @@ void Model::start_daemon()
                         ok = !now.empty() && (build.empty() || now == build);
                     }
                     if (!ok)
-                        error = "pshared did not answer after starting";
+                        error = "pshared 启动后没有响应";
                 }
             }
             const DaemonStatus status = demo ? DaemonStatus{} : daemon_status();
@@ -804,8 +804,8 @@ void Model::start_daemon()
                     ModelEvent event;
                     event.kind = ok ? EventKind::daemon_started : EventKind::daemon_failed;
                     event.ok = ok;
-                    event.title = ok ? "Background uploader is running"
-                                     : "Could not start the background uploader";
+                    event.title = ok ? "后台上传器正在运行"
+                                     : "无法启动后台上传器";
                     event.detail = error;
                     model.events_.push_back(std::move(event));
                 });
@@ -828,7 +828,7 @@ void Model::stop_daemon()
                     model.daemon_ = DaemonStatus{};
                     ModelEvent event;
                     event.kind = EventKind::daemon_stopped;
-                    event.title = "Background uploader stopped";
+                    event.title = "后台上传器已停止";
                     model.events_.push_back(std::move(event));
                 });
         });

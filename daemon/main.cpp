@@ -789,8 +789,8 @@ WebReply serve(const Paths &paths, const WebRequest &request, TitleNames *names)
         g_log.write("phone setup saved %d change(s)", changed);
         std::string notice;
         if (errors.empty())
-            notice = changed > 0 ? "Saved. PShare uses the new settings right away."
-                                 : "Nothing changed.";
+            notice = changed > 0 ? "已保存。PShare 会立即使用新设置。"
+                                 : "没有任何更改。";
         else
             for (const std::string &line : errors)
                 notice += (notice.empty() ? "" : " ") + line + ".";
@@ -998,8 +998,8 @@ std::string send_one(const Paths &paths, const Config &config, TitleNames *names
         g_log.write("no destination is set up; skipping %s", item.file.c_str());
         std::lock_guard<std::mutex> lock(g_shared.mutex);
         g_shared.status.last_error = destination == nullptr
-                                         ? "No destination is set up"
-                                         : destination->display_name() + " is not set up";
+                                         ? "尚未设置目标"
+                                         : destination->display_name() + " 尚未设置";
         if (result != nullptr)
         {
             result->ok = false;
@@ -1068,7 +1068,7 @@ std::string send_one(const Paths &paths, const Config &config, TitleNames *names
             notify(std::string("PShare: ") + item.kind_label() +
                    (used != nullptr && used->local() ? " saved to " : " sent to ") + where);
         else
-            notify("PShare: upload failed - " + outcome.error.substr(0, 120));
+            notify("PShare：上传失败 - " + outcome.error.substr(0, 120));
     }
     (void)paths;
     return outcome.ok ? outcome.destination : std::string();
@@ -1152,7 +1152,7 @@ int run()
     std::thread setup_worker(setup_thread, paths, setup_port);
 
     if (settings.config.notify)
-        notify("PShare is watching for new captures");
+        notify("PShare 正在监控新捕获");
 
     std::deque<MediaItem> queue;
     std::int64_t next_poll = 0;
@@ -1174,7 +1174,7 @@ int run()
         {
             load_settings(paths, &settings);
             watcher.configure(settings.config);
-            g_log.write("configuration reloaded");
+            g_log.write("配置已重新加载");
         }
         const Config &config = settings.config;
 
@@ -1190,7 +1190,7 @@ int run()
             if (describe_media(job.path, &item))
                 send_one(paths, config, &names, &history, item, false, job.destination, &outcome);
             else
-                outcome.error = "The capture is gone";
+                outcome.error = "捕获文件已不存在";
             if (outcome.destination.empty())
                 outcome.destination = job.destination;
             std::string answer = outcome.ok ? "ok " : "failed ";

@@ -412,8 +412,8 @@ int main(int argc, char **argv)
     hui::gfx::Font regular, semibold, display, mono, pixel, hand;
     hui::ui::Fonts fonts;
     if (!renderer.init() ||
-        !load_font(renderer, assets + "/fonts/inter-regular.huifont", &regular, &fonts.regular) ||
-        !load_font(renderer, assets + "/fonts/inter-semibold.huifont", &semibold,
+        !load_font(renderer, assets + "/fonts/notosanssc-regular.huifont", &regular, &fonts.regular) ||
+        !load_font(renderer, assets + "/fonts/notosanssc-semibold.huifont", &semibold,
                    &fonts.semibold) ||
         !load_font(renderer, assets + "/fonts/montserrat-medium.huifont", &display,
                    &fonts.display) ||

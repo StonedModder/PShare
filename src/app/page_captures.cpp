@@ -48,7 +48,7 @@ class CapturesPage final : public Page
         tabs_.style.kind = ui::TabKind::pill;
         tabs_.style.height = 54.0f;
         tabs_.style.text_size = 23.0f;
-        tabs_.set_tabs({{"All"}, {"Screenshots"}, {"Clips"}});
+        tabs_.set_tabs({{"全部"}, {"截图"}, {"视频"}});
 
         grid_.style.theme = theme();
         grid_.style.columns = 4;
@@ -108,7 +108,7 @@ class CapturesPage final : public Page
 
     const char *title() const override
     {
-        return "Captures";
+        return "捕获";
     }
 
     void layout(const gfx::Rect &area) override
@@ -156,8 +156,8 @@ class CapturesPage final : public Page
         };
         if (unreadable_.is_open())
         {
-            add(ui::Button::cross, "Select");
-            add(ui::Button::circle, "Keep");
+            add(ui::Button::cross, "选择");
+            add(ui::Button::circle, "保留");
             return n;
         }
         if (clip_.is_open() && !destinations_.is_open())
@@ -166,33 +166,33 @@ class CapturesPage final : public Page
         }
         if (viewer_open_)
         {
-            add(ui::Button::circle, "Back");
-            add(ui::Button::square, "Send");
-            add(ui::Button::l2, "Zoom");
+            add(ui::Button::circle, "返回");
+            add(ui::Button::square, "发送");
+            add(ui::Button::l2, "缩放");
         }
         else if (destinations_.is_open())
         {
-            add(ui::Button::cross, "Send here");
-            add(ui::Button::circle, "Cancel");
+            add(ui::Button::cross, "发送到这里");
+            add(ui::Button::circle, "取消");
         }
         else if (sheet_.is_open() || picker_.is_open())
         {
-            add(ui::Button::cross, "Choose");
-            add(ui::Button::circle, "Close");
+            add(ui::Button::cross, "选择");
+            add(ui::Button::circle, "关闭");
         }
         else if (zone_ == Zone::game || zone_ == Zone::order)
         {
-            add(ui::Button::cross, zone_ == Zone::game ? "Pick a game" : "Flip the order");
-            add(ui::Button::circle, "Back");
+            add(ui::Button::cross, zone_ == Zone::game ? "选择游戏" : "切换排序");
+            add(ui::Button::circle, "返回");
         }
         else if (!view_.empty())
         {
-            add(ui::Button::cross, "Details");
-            add(ui::Button::square, "Send");
-            add(ui::Button::triangle, "Send to...");
+            add(ui::Button::cross, "详情");
+            add(ui::Button::square, "发送");
+            add(ui::Button::triangle, "发送到…");
             if (n < capacity)
-                out[n++] = {ui::Button::l2, "Type", ui::Button::r2};
-            add(ui::Button::touchpad, "Game & order");
+                out[n++] = {ui::Button::l2, "类型", ui::Button::r2};
+            add(ui::Button::touchpad, "游戏与排序");
         }
         return n;
     }
@@ -468,14 +468,14 @@ class CapturesPage final : public Page
         // What is shown, on the right of the tabs.
         std::string summary;
         if (context.model.scanning() && !context.model.scanned_once())
-            summary = "Looking for captures...";
+            summary = "正在查找捕获…";
         else
-            summary = std::to_string(view_.size()) + (view_.size() == 1 ? " capture" : " captures");
+            summary = std::to_string(view_.size()) + (view_.size() == 1 ? " 个捕获" : " 个捕获");
         int sent = 0;
         for (int index : view_)
             sent += context.model.captures()[static_cast<std::size_t>(index)].uploaded ? 1 : 0;
         if (!view_.empty())
-            summary += " · " + std::to_string(sent) + " sent";
+            summary += " · " + std::to_string(sent) + " 已发送";
         ui::text(list, context.fonts.semibold, summary, area_.x + area_.w, area_.y + 38.0f, 22.0f,
                  rgb(palette::mist), gfx::Align::right);
 
@@ -493,21 +493,21 @@ class CapturesPage final : public Page
                 };
             if (!context.model.environment().elevated || context.model.scan_errno() != 0)
             {
-                empty.title = "PShare can't see your captures";
-                empty.body = "The app was not given access to the console's capture folder. "
-                             "Turn on Auto upload: the background uploader runs outside the app "
-                             "and sends new captures anyway.";
+                empty.title = "PShare 无法读取你的捕获";
+                empty.body = "应用没有获得主机捕获文件夹的访问权限。"
+                             "开启“自动上传”：后台上传器会在应用外运行，"
+                             "仍可发送新的捕获。";
             }
             else if (!context.model.scanned_once())
             {
-                empty.title = "Looking for captures";
-                empty.body = "One moment...";
+                empty.title = "正在查找捕获";
+                empty.body = "请稍候…";
             }
             else
             {
-                empty.title = tabs_.active() == 2 ? "No clips yet" : "No captures yet";
-                empty.body = "Press the Create button in a game to take a screenshot or save "
-                             "a clip. It shows up here, and Auto upload sends it right away.";
+                empty.title = tabs_.active() == 2 ? "还没有视频" : "还没有捕获";
+                empty.body = "在游戏中按 Create 键截图或保存"
+                             "视频。它会出现在这里，“自动上传”可立即发送。";
             }
             empty.draw(scene);
         }
@@ -554,25 +554,25 @@ class CapturesPage final : public Page
                     games.push_back(capture->game);
             }
         const int count = static_cast<int>(paths.size());
-        const std::string what = clips == count ? (count == 1 ? "clip" : "clips")
-                                                : (count == 1 ? "capture" : "captures");
+        const std::string what = clips == count ? (count == 1 ? "视频" : "视频")
+                                                : (count == 1 ? "捕获" : "捕获");
         std::string from;
         for (std::size_t i = 0; i < games.size() && i < 3; ++i)
-            from += (i == 0 ? "" : i + 1 == games.size() || i == 2 ? " and " : ", ") + games[i];
+            from += (i == 0 ? "" : i + 1 == games.size() || i == 2 ? " 和 " : ", ") + games[i];
         if (games.size() > 3)
-            from += " and others";
+            from += " 等";
         ui::DialogContent content;
         content.icon = ui::StatusKind::warning;
-        content.title = std::to_string(count) + " " + what + " can't be read";
-        content.body = "The console hands back only zeros for " +
-                       std::string(count == 1 ? "this " : "these ") + what +
-                       (from.empty() ? "" : " from " + from) + ", so " +
-                       (count == 1 ? "it" : "they") + " can't play or be sent.\nIf " +
-                       (count == 1 ? "it still plays" : "they still play") +
-                       " in the PS5's Media Gallery, keep " + (count == 1 ? "it" : "them") +
-                       ". Deleting can't be undone.";
-        content.buttons = {{"Keep", ui::ButtonKind::secondary},
-                           {"Delete", ui::ButtonKind::primary, true}};
+        content.title = std::to_string(count) + " " + what + " 无法读取";
+        content.body = "主机读取以下内容时只返回全零数据：" +
+                       std::string(count == 1 ? "这个" : "这些") + what +
+                       (from.empty() ? "" : "，来自 " + from) + "，因此" +
+                       (count == 1 ? "它" : "它们") + " 无法播放或发送。\n如果" +
+                       (count == 1 ? "它仍能播放" : "它们仍能播放") +
+                       " 在 PS5 媒体库中，请保留" + (count == 1 ? "它" : "它们") +
+                       "。删除后无法恢复。";
+        content.buttons = {{"保留", ui::ButtonKind::secondary},
+                           {"删除", ui::ButtonKind::primary, true}};
         content.default_button = 0;
         unreadable_paths_ = std::move(paths);
         unreadable_.open(std::move(content), feedback);
@@ -623,7 +623,7 @@ class CapturesPage final : public Page
             ui::CardItem item;
             item.title = capture.game;
             item.subtitle = capture.item.captured.date() + "  " + capture.item.captured.time();
-            item.badge = capture.item.video() ? "CLIP" : "";
+            item.badge = capture.item.video() ? "视频" : "";
             item.selected = capture.uploaded;
             item.tag = view_[i];
             item.accent = capture.item.video() ? rgb(palette::coral) : rgb(palette::aqua);
@@ -644,7 +644,7 @@ class CapturesPage final : public Page
     std::string game_label(Context &context) const
     {
         if (game_.empty())
-            return "All games";
+            return "全部游戏";
         for (const Capture &capture : context.model.captures())
             if (capture.item.title_id == game_)
                 return capture.game;
@@ -660,7 +660,7 @@ class CapturesPage final : public Page
         if (which == 0)
             return {area_.x + kButtonsX, y, game_w, h};
         const float order_w =
-            context.fonts.semibold.measure(oldest_first_ ? "Oldest first" : "Newest first", 22.0f) +
+            context.fonts.semibold.measure(oldest_first_ ? "最早优先" : "最新优先", 22.0f) +
             92.0f;
         return {area_.x + kButtonsX + game_w + 14.0f, y, order_w, h};
     }
@@ -696,7 +696,7 @@ class CapturesPage final : public Page
                 list.rounded_rect({mx + 4.0f, my - 9.0f, 3.0f, 18.0f}, 1.5f, ink.with_alpha(0.5f));
             }
             std::string label = which == 0 ? game_label(context)
-                                           : (oldest_first_ ? "Oldest first" : "Newest first");
+                                           : (oldest_first_ ? "最早优先" : "最新优先");
             ui::text(list, context.fonts.semibold, label, r.x + 52.0f, r.cy() + 8.0f, 22.0f, ink);
             list.triangle({r.x + r.w - 30.0f, r.cy() - 3.0f, 12.0f, 8.0f}, ink.with_alpha(0.7f),
                           0.0f, 3.1416f);
@@ -712,7 +712,7 @@ class CapturesPage final : public Page
         {
             std::string out;
             if (shots > 0)
-                out += std::to_string(shots) + (shots == 1 ? " screenshot" : " screenshots");
+                out += std::to_string(shots) + (shots == 1 ? " 张截图" : " 张截图");
             if (clips > 0)
                 out += (out.empty() ? "" : " \xC2\xB7 ") + std::to_string(clips) +
                        (clips == 1 ? " clip" : " clips");
@@ -727,39 +727,39 @@ class CapturesPage final : public Page
             items.push_back(row);
             picker_ids_.push_back(kHeader);
         };
-        header("Order");
+        header("排序");
         for (const bool oldest : {false, true})
         {
             ui::ListItem row;
-            row.title = oldest ? "Oldest first" : "Newest first";
-            row.subtitle = oldest ? "From the first capture on" : "The latest capture on top";
-            row.badge = oldest == oldest_first_ ? "ON" : "";
+            row.title = oldest ? "最早优先" : "最新优先";
+            row.subtitle = oldest ? "从最早的捕获开始" : "最新捕获置顶";
+            row.badge = oldest == oldest_first_ ? "已发送" : "";
             items.push_back(row);
             picker_ids_.push_back(oldest ? kOldest : kNewest);
         }
-        header("Game");
+        header("游戏");
         if (game_.empty())
             focus = static_cast<int>(items.size());
         ui::ListItem all;
-        all.title = "All games";
-        all.subtitle = std::to_string(games.size()) + (games.size() == 1 ? " game" : " games");
+        all.title = "全部游戏";
+        all.subtitle = std::to_string(games.size()) + (games.size() == 1 ? " 个游戏" : " 个游戏");
         all.value = counts(context.model.screenshots(), context.model.clips());
-        all.badge = game_.empty() ? "ON" : "";
+        all.badge = game_.empty() ? "已发送" : "";
         items.push_back(all);
         picker_ids_.push_back({});
         for (const Model::GameCount &game : games)
         {
             ui::ListItem item;
             item.title = game.name;
-            item.subtitle = game.title_id.empty() ? std::string("No title ID") : game.title_id;
+            item.subtitle = game.title_id.empty() ? std::string("无标题 ID") : game.title_id;
             item.value = counts(game.screenshots, game.clips);
-            item.badge = game.title_id == game_ ? "ON" : "";
+            item.badge = game.title_id == game_ ? "已发送" : "";
             if (game.title_id == game_)
                 focus = static_cast<int>(items.size());
             items.push_back(std::move(item));
             picker_ids_.push_back(game.title_id);
         }
-        picker_.set_title("Show");
+        picker_.set_title("显示");
         picker_.open(feedback);
         const gfx::Rect area = picker_.content_rect();
         picker_list_.set_bounds({area.x - 10.0f, area.y, area.w + 20.0f, area.h});
@@ -811,15 +811,15 @@ class CapturesPage final : public Page
                 destination.empty() ? context.model.config().destination_for(capture->item.title_id)
                                     : context.model.config().find(destination);
             context.toasts.push(ui::StatusKind::info,
-                                std::string("Sending to ") + (d ? d->display_name() : "..."),
+                                std::string("正在发送到 ") + (d ? d->display_name() : "..."),
                                 capture->game, 2.5f);
         }
         else
         {
             feedback.play(hui::audio::Cue::error);
             context.toasts.push(ui::StatusKind::warning, why,
-                                why.find("set up") != std::string::npos
-                                    ? "Open Destinations to add a webhook or a server"
+                                why.find("设置") != std::string::npos
+                                    ? "打开“目标”以添加 Webhook 或服务器"
                                     : "");
         }
     }
@@ -835,36 +835,36 @@ class CapturesPage final : public Page
         if (capture->item.video())
         {
             ui::ListItem play;
-            play.title = "Play";
-            play.subtitle = context.player != nullptr ? "With sound" : "Not in this build";
+            play.title = "播放";
+            play.subtitle = context.player != nullptr ? "有声音" : "此版本不支持";
             play.disabled = context.player == nullptr;
             play.tag = action_play;
             items.push_back(play);
         }
         const Destination *chosen = context.model.config().destination_for(capture->item.title_id);
         ui::ListItem send_default;
-        send_default.title = chosen ? "Send to " + chosen->display_name() : "Send";
+        send_default.title = chosen ? "发送到 " + chosen->display_name() : "发送";
         send_default.subtitle =
-            chosen ? std::string(type_label(chosen->type)) : "No destination yet";
+            chosen ? std::string(type_label(chosen->type)) : "尚未设置目标";
         send_default.tag = action_send_default;
         send_default.disabled = chosen == nullptr || !chosen->configured();
         items.push_back(send_default);
         ui::ListItem send_to;
-        send_to.title = "Send to...";
+        send_to.title = "发送到…";
         send_to.chevron = true;
         send_to.tag = action_send_to;
         items.push_back(send_to);
         if (!capture->item.video())
         {
             ui::ListItem view;
-            view.title = "View full screen";
+            view.title = "全屏查看";
             view.tag = action_view;
             items.push_back(view);
         }
         {
             ui::ListItem browser;
-            browser.title = "Open in a browser";
-            browser.subtitle = "On your phone or PC, with the same controls";
+            browser.title = "在浏览器中打开";
+            browser.subtitle = "可在手机或电脑上打开，控制方式与这里相同";
             browser.chevron = true;
             browser.tag = action_browser;
             items.push_back(browser);
@@ -872,8 +872,8 @@ class CapturesPage final : public Page
         if (capture->uploaded && starts_with(capture->link, "http"))
         {
             ui::ListItem link;
-            link.title = "Show the link";
-            link.subtitle = "As a QR code for your phone";
+            link.title = "显示链接";
+            link.subtitle = "以二维码显示，方便手机扫描";
             link.tag = action_link;
             items.push_back(link);
         }
@@ -896,7 +896,7 @@ class CapturesPage final : public Page
             const Destination &d = config.destinations[i];
             ui::MenuItem item;
             item.label = d.display_name();
-            item.shortcut = !d.enabled ? "Off" : (d.configured() ? "" : "Not set up");
+            item.shortcut = !d.enabled ? "关闭" : (d.configured() ? "" : "未设置");
             item.disabled = !d.enabled || !d.configured();
             item.tag = static_cast<int>(i);
             items.push_back(std::move(item));
@@ -966,15 +966,15 @@ class CapturesPage final : public Page
             browser_ready_ = context.model.daemon().setup_port > 0;
             context.link_panel.open(
                 capture->game, browser_ready_ ? browser_url(context) : std::string(),
-                "Scan it with a phone, or type the address in a browser on the same network. "
-                "The controls are the ones you have here, and a controller on a PC works "
-                "too.",
+                "用手机扫描，或在同一网络的浏览器中输入该地址。"
+                "控制方式与这里相同，电脑上也可使用手柄。"
+                "也可以。",
                 feedback);
             sheet_.close(feedback);
             break;
         case action_link:
             context.link_panel.open(capture->game, capture->link,
-                                    "Scan it with your phone's camera to open the upload.",
+                                    "用手机相机扫描即可打开上传内容。",
                                     feedback);
             sheet_.close(feedback);
             break;
@@ -1106,24 +1106,24 @@ class CapturesPage final : public Page
         ui::text(list, canvas.fonts.regular, facts, area.x, y, 21.0f, rgb(palette::mist));
         y += 44.0f;
         gfx::Color status_color = rgb(palette::mist);
-        std::string status = "Not sent yet";
+        std::string status = "尚未发送";
         Icon icon = Icon::clock;
         const UploadView upload = context.model.upload_view();
         if (upload.active && upload.job.path == capture->item.path)
         {
-            status = "Sending now...";
+            status = "正在发送…";
             status_color = rgb(palette::sun);
             icon = Icon::upload;
         }
         else if (capture->uploaded)
         {
-            status = capture->link.empty() ? "Sent" : "Sent · " + capture->link;
+            status = capture->link.empty() ? "已发送" : "已发送 · " + capture->link;
             status_color = rgb(palette::aqua);
             icon = Icon::check;
         }
         else if (capture->failed)
         {
-            status = "The last try failed";
+            status = "上次尝试失败";
             status_color = rgb(0xff8a95);
             icon = Icon::cross;
         }
@@ -1143,7 +1143,7 @@ class CapturesPage final : public Page
     bool unreadable_pending_ = false;
     ui::ListView actions_;
     ui::Menu destinations_;
-    ui::Sheet picker_; // "Show": the order, then every game with its counts
+    ui::Sheet picker_; // "显示": the order, then every game with its counts
     ui::ListView picker_list_;
     std::vector<std::string> picker_ids_;
     std::string game_; // title ID shown; empty = all
