@@ -42,16 +42,16 @@ class HistoryPage final : public Page
 
         dialog_.style.theme = theme();
         empty_.style.theme = theme();
-        empty_.title = "Nothing sent yet";
-        empty_.body = "Uploads from the app and from the background uploader are listed here, "
-                      "with their links.";
+        empty_.title = "还没有发送记录";
+        empty_.body = "应用和后台上传器的上传记录都会列在这里，"
+                      "并显示对应链接。";
         empty_.icon = [](ui::Canvas &canvas, const gfx::Rect &box)
         { draw_icon(canvas.list, Icon::history, box, rgb(palette::mist, 0.7f)); };
     }
 
     const char *title() const override
     {
-        return "History";
+        return "历史";
     }
 
     void layout(const gfx::Rect &area) override
@@ -89,13 +89,13 @@ class HistoryPage final : public Page
             return 0;
         if (dialog_.is_open())
         {
-            out[n++] = {ui::Button::cross, "Select"};
-            out[n++] = {ui::Button::circle, "Close"};
+            out[n++] = {ui::Button::cross, "选择"};
+            out[n++] = {ui::Button::circle, "关闭"};
             return n;
         }
         if (!rows_.empty())
-            out[n++] = {ui::Button::cross, "Open"};
-        out[n++] = {ui::Button::circle, "Back"};
+            out[n++] = {ui::Button::cross, "打开"};
+        out[n++] = {ui::Button::circle, "返回"};
         return n;
     }
 
@@ -113,7 +113,7 @@ class HistoryPage final : public Page
             {
                 std::string why;
                 if (context.model.upload(retry_path_, retry_destination_, &why))
-                    context.toasts.push(ui::StatusKind::info, "Trying again", {}, 2.0f);
+                    context.toasts.push(ui::StatusKind::info, "正在重试", {}, 2.0f);
                 else
                     context.toasts.push(ui::StatusKind::warning, why);
             }
@@ -144,10 +144,10 @@ class HistoryPage final : public Page
         (void)context;
         gfx::DrawList &list = scene.list;
         ui::Painter paint(list, scene.fonts, theme(), scene.glass);
-        paint.heading("History", area_.x, area_.y + 42.0f, 38.0f, rgb(palette::cream));
-        const std::string summary = std::to_string(sent_) + " sent · " + std::to_string(failed_) +
-                                    " failed · " + std::to_string(automatic_) +
-                                    " by the background uploader";
+        paint.heading("历史", area_.x, area_.y + 42.0f, 38.0f, rgb(palette::cream));
+        const std::string summary = std::to_string(sent_) + " 已发送 · " + std::to_string(failed_) +
+                                    " 失败 · " + std::to_string(automatic_) +
+                                    " · 后台上传器";
         ui::text(list, scene.fonts.semibold, summary, area_.x + area_.w, area_.y + 40.0f, 22.0f,
                  rgb(palette::mist), gfx::Align::right);
         if (rows_.empty())
@@ -201,15 +201,15 @@ class HistoryPage final : public Page
             capture_kind(file, &kind);
             const Destination *d = context.model.config().find(entry.destination);
             ui::ListItem item;
-            item.title = std::string(kind == MediaKind::video ? "Clip" : "Screenshot") + " · " +
+            item.title = std::string(kind == MediaKind::video ? "视频" : "截图") + " · " +
                          context.model.game_name(title_id_from_path(entry.path));
             item.subtitle = (d ? d->display_name() : entry.destination) + " · " +
                             friendly_time(entry.time, context.now) + " · " +
-                            (entry.automatic ? "automatic" : "by hand");
+                            (entry.automatic ? "自动" : "手动");
             if (!entry.ok)
                 item.subtitle += " · " + entry.detail;
             item.value =
-                entry.ok ? (starts_with(entry.detail, "http") ? "Link" : "Sent") : "Failed";
+                entry.ok ? (starts_with(entry.detail, "http") ? "链接" : "已发送") : "失败";
             item.chevron = entry.ok ? starts_with(entry.detail, "http") : true;
             item.tag = static_cast<int>(rows_.size());
             ok_.push_back(entry.ok);
@@ -231,7 +231,7 @@ class HistoryPage final : public Page
         if (entry.ok && starts_with(entry.detail, "http"))
         {
             context.link_panel.open(game, entry.detail,
-                                    "Scan it with your phone's camera to open the upload.",
+                                    "用手机相机扫描即可打开上传内容。",
                                     feedback);
             return;
         }
@@ -244,10 +244,10 @@ class HistoryPage final : public Page
         retry_destination_ = entry.destination;
         ui::DialogContent content;
         content.icon = ui::StatusKind::danger;
-        content.title = "This upload failed";
-        content.body = entry.detail.empty() ? "No reason was given." : entry.detail;
-        content.buttons = {{"Close", ui::ButtonKind::secondary},
-                           {"Try again", ui::ButtonKind::primary}};
+        content.title = "此上传失败";
+        content.body = entry.detail.empty() ? "没有提供失败原因。" : entry.detail;
+        content.buttons = {{"关闭", ui::ButtonKind::secondary},
+                           {"重试", ui::ButtonKind::primary}};
         content.default_button = 1;
         dialog_.open(std::move(content), feedback);
     }
